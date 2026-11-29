@@ -1,6 +1,7 @@
 import legacy from './index.js';
 import {D1Store} from './d1-store.js';
 import adminHtml from './migration-admin.js';
+import previewHtml from './preview-customer.js';
 const GITHUB='https://kmimportsz.github.io';
 const APPAREL_SIZE=/^(?:PP|P|M|G|GG|XG|XGG|XXG|EG|EXG|XS|S|L|XL|XXL|XXXL|[2-6]XL|[2-6]GG|(?:[2-6][0-9]|70)|(?:[2-9]|1[02468]) anos|Único|Unico|U)$/iu;
 const EXCLUDED=/(?:\bvape\b|\bvapes\b|\bpuffs?\b|\bpod(?:s)?\b|elf\s*bar|nik\s*bar|ignite|dinner\s*lady|cigarro|nicotina|tabaco|e[\s-]?liquid|waka\b)/iu;
@@ -22,6 +23,7 @@ async function saveCatalog(r,e,bucket){let c;try{const raw=await r.text();if(raw
 }
 export default {async fetch(r,e,ctx){try{const u=new URL(r.url),origin=r.headers.get('origin');if(origin&&origin!==GITHUB&&origin!==u.origin)return reply(r,{error:'Origem inválida.'},403);if(r.method==='OPTIONS')return reply(r,null,204);const bucket=new D1Store(e.DB);
  if(u.pathname==='/health'&&r.method==='GET'){const row=await bucket.get('catalog.json');const c=row?await row.json():null;return reply(r,{ok:!!c,mode:'apparel-staging',products:c?.products.length??null,revision:c?.revision??null},c?200:503)}
+ if(u.pathname==='/preview'&&r.method==='GET')return new Response(previewHtml,{headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-store','x-robots-tag':'noindex,nofollow','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
  if(u.pathname==='/admin'&&r.method==='GET')return new Response(adminHtml,{headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-store','x-robots-tag':'noindex,nofollow','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
  if(u.pathname==='/api/catalog'&&r.method==='GET'){const row=await bucket.get('catalog.json');return row?reply(r,await row.json()):reply(r,{error:'Catálogo ainda não inicializado.'},503)}
  // Keep delivery code independent; without its private credentials the existing code safely returns a pending quote.

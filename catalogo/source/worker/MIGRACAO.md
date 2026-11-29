@@ -10,3 +10,5 @@ Candidata isolada. Não mesclar/publicar os endereços oficiais antes da homolog
 - Backup original preservado; somente IDs órfãos das coleções são removidos da cópia ativa. Histórico financeiro e ambiente de testes intactos. Estatísticas antigas não foram incluídas no ZIP.
 - Tamanhos de vestuário validados; nova sessão após recarregar. Controle de concorrência pela revisão e pelo etag do banco.
 - Tamanhos padronizados de vestuário agrupados por marca/modelo, com preço e disponibilidade por tamanho; edição em lote, remoção explícita, seleção no cartão e no detalhe. Personalização por opções de texto de vestuário (não é um editor de rótulos livres). Validação no servidor impede variantes repetidas e textos fora das opções. Necessária homologação real antes da publicação.
+
+Prévia temporária da vitrine: https://km-camisetas-oficial.km-prospect-ai-app.workers.dev/preview. Não enviar pedidos fictícios pelo WhatsApp. O endereço final da vitrine continua no GitHub Pages.
