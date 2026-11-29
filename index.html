@@ -203,14 +203,14 @@ function stats(){
 function allInst(){const a=[];S.sales.forEach(s=>s.inst.forEach((i,n)=>a.push({s,i,n})));return a}
 
 function render(){
-  $("nav").innerHTML=`<div class="topline"><div class="brandmark"><b>K&M BUSINESS</b><small>${({home:"PAINEL",cobr:"COBRANÇAS",sales:"VENDAS",prod:"ESTOQUE",more:"FERRAMENTAS",ops:"OPERAÇÕES",command:"INTELIGÊNCIA",calendar:"AGENDA",receipts:"RECIBOS",insights:"INDICADORES",km:"FINANCEIRO"})[tab]||"GESTÃO"}</small></div><button class="menu-open" aria-label="Abrir menu" aria-expanded="false" onclick="toggleMenu(true)">☰</button></div>`;
-  $("fab").style.display=(tab==="prod"||tab==="more"||["km","insights","calendar","receipts","command","ops","catalog"].includes(tab))?"none":"block";
+  $("nav").innerHTML=`<div class="topline"><div class="brandmark"><b>K&M BUSINESS</b><small>${({home:"PAINEL",cobr:"COBRANÇAS",sales:"VENDAS",orders:"PEDIDOS",prod:"ESTOQUE",more:"FERRAMENTAS",ops:"OPERAÇÕES",command:"INTELIGÊNCIA",calendar:"AGENDA",receipts:"RECIBOS",insights:"INDICADORES",km:"FINANCEIRO"})[tab]||"GESTÃO"}</small></div><button class="menu-open" aria-label="Abrir menu" aria-expanded="false" onclick="toggleMenu(true)">☰</button></div>`;
+  $("fab").style.display=(tab==="prod"||tab==="more"||["km","insights","calendar","receipts","command","ops","catalog","orders"].includes(tab))?"none":"block";
   if(tryClose())save();
-  $("app").innerHTML={home,cobr,sales,prod,more,km,insights,calendarFinance,receipts,command:kmCommand,ops:operationCenter,catalog:publicCatalogPanel}[tab]();
+  $("app").innerHTML={home,cobr,sales,prod,more,km,insights,calendarFinance,receipts,command:kmCommand,ops:operationCenter,catalog:publicCatalogPanel,orders:()=>catalogOrderPage()}[tab]();
 }
-const go=t=>{toggleMenu(false);tab=t;render();scrollTo(0,0)};
+const go=t=>{toggleMenu(false);tab=t;render();scrollTo(0,0);if(t==="orders")refreshCatalogOrders()};
 function toggleMenu(open){const layer=$("menuOverlay"),drawer=$("menuDrawer");if(!layer||!drawer)return;layer.classList.toggle("open",!!open);document.body.style.overflow=open?"hidden":"";if(!open)return;
-const items=[["home","◈","Início"],["sales","▤","Vendas"],["cobr","◷","Cobranças"],["prod","▣","Estoque"],["catalog","▦","Catálogo"],["ops","⚡","Central de operações"],["command","◆","Visão estratégica"],["insights","▥","Indicadores por período"],["calendar","▦","Calendário financeiro"],["receipts","🧾","Recibos"],["km","📊","Inteligência financeira"],["more","⚙","Mais / Configurações"]];
+const items=[["home","◈","Início"],["sales","▤","Vendas"],["orders","▤","Pedidos"],["cobr","◷","Cobranças"],["prod","▣","Estoque"],["catalog","▦","Catálogo"],["ops","⚡","Central de operações"],["command","◆","Visão estratégica"],["insights","▥","Indicadores por período"],["calendar","▦","Calendário financeiro"],["receipts","🧾","Recibos"],["km","📊","Inteligência financeira"],["more","⚙","Mais / Configurações"]];
 drawer.innerHTML=`<div class="drawer-title"><div><b>K&M IMPORTS</b><div class="sub">Seu espaço de trabalho</div></div><button class="g" onclick="toggleMenu(false)" aria-label="Fechar menu">✕</button></div>`+items.map(([k,ic,txt])=>`<button class="drawer-link ${tab===k?"on":""}" onclick="go('${k}')"><span>${ic}</span>${txt}</button>`).join("");}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")toggleMenu(false)});
 
@@ -1067,7 +1067,8 @@ render();initCloud();
 <script src="central.js"></script>
 <script src="business3.js"></script>
 <script src="inventory3.js"></script>
-<script src="visual.js?v=catalogo-2"></script>
+<script src="catalog-orders.js"></script>
+<script src="visual.js?v=pedidos-1"></script>
 <script src="vendor/qrcode-2.0.4.js"></script>
 <script src="receipt-pdf.js?v=pdf-file-1"></script>
 <script src="receipt.js?v=pdf-file-1"></script>

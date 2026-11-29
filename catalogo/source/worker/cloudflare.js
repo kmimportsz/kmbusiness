@@ -1,3 +1,4 @@
+import {catalogOrders} from './catalog-orders.js';
 import legacy from './index.js';
 import {D1Store} from './d1-store.js';
 import adminHtml from './migration-admin.js';
@@ -25,6 +26,11 @@ export default {async fetch(r,e,ctx){try{const u=new URL(r.url),origin=r.headers
  if(u.pathname==='/preview'&&r.method==='GET')return new Response(previewHtml,{headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-store','x-robots-tag':'noindex,nofollow','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
  if(u.pathname==='/admin'&&r.method==='GET')return new Response(adminHtml,{headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-store','x-robots-tag':'noindex,nofollow','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
  if(u.pathname==='/api/catalog'&&r.method==='GET'){const row=await bucket.get('catalog.json');return row?reply(r,await row.json()):reply(r,{error:'Catálogo ainda não inicializado.'},503)}
+ if(u.pathname==='/api/orders')return await catalogOrders(r,e,bucket,reply,verify,async address=>{
+  const request=new Request(new URL('/api/delivery/quote',r.url),{method:'POST',body:JSON.stringify(address)});
+  const quote=await (await legacy.fetch(request,{...e,BUCKET:bucket},ctx)).json();
+  return quote.status==='quoted'?quote.feeCents:null;
+ });
  // Keep delivery code independent; without its private credentials the existing code safely returns a pending quote.
  const isWrite=r.method!=='GET'&&r.method!=='HEAD';const privateRoute=u.pathname==='/api/export'||u.pathname==='/api/insights'||u.pathname==='/api/diagnostics/status'||(u.pathname==='/api/catalog'&&isWrite)||u.pathname==='/api/upload'||(u.pathname==='/api/catalog-visit'&&r.method==='GET');
  const admin=privateRoute||u.pathname==='/api/session'?await verify(r,e):null;if(u.pathname==='/api/session')return reply(r,{admin:!!admin});if(privateRoute&&!admin)return reply(r,{error:'Acesso restrito.'},401);if(privateRoute&&isWrite&&!origin)return reply(r,{error:'Origem inválida.'},403);

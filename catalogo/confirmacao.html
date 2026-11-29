@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>K&M · Confirmação de pedido</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    color-scheme: dark;
+}
+
+body {
+    margin: 0;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    background: #000;
+    color: #f3f6fd;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+button {
+    font: inherit;
+    cursor: pointer;
+}
+
+.screen {
+    width: min(100%, 390px);
+    min-height: min(100svh, 610px);
+    padding: 24px 24px 18px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: #000;
+    border: 0;
+    border-radius: 0;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.brand {
+    font-weight: 800;
+    letter-spacing: .14em;
+    font-size: 14px;
+}
+
+.brand i {
+    font-style: normal;
+    color: #448cfa;
+}
+
+.tag {
+    font-size: 10px;
+    letter-spacing: .13em;
+    color: #8b9bb1;
+    border: 1px solid #243249;
+    border-radius: 30px;
+    padding: 7px 10px;
+}
+
+.main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 12px 0;
+    position: relative;
+}
+
+.orb {
+    width: 99px;
+    height: 99px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    margin-bottom: 19px;
+}
+
+.orb svg {
+    width: 94px;
+    height: 94px;
+    overflow: visible;
+    position: relative;
+    z-index: 2;
+}
+
+.halo {
+    display: none;
+    position: absolute;
+    inset: 7px;
+    border-radius: 50%;
+    background: #2780ff;
+    filter: blur(34px);
+    opacity: .13;
+}
+
+.ringbg {
+    fill: none;
+    stroke: #202735;
+    stroke-width: 3;
+}
+
+.ring {
+    fill: none;
+    stroke: #345799;
+    stroke-width: 4;
+    stroke-linecap: butt;
+    transform-origin: 72px 72px;
+    filter: none !important;
+}
+
+.check {
+    fill: none;
+    stroke: #71e6a7;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 66;
+    stroke-dashoffset: 66;
+    opacity: 0;
+}
+
+.pulse {
+    display: none;
+    position: absolute;
+    inset: 12px;
+    border: 1px solid #53e99f;
+    border-radius: 50%;
+    opacity: 0;
+}
+
+.disc {
+    fill: #0b2117;
+    opacity: 0;
+}
+
+.copy {
+    position: relative;
+    width: 100%;
+    height: 102px;
+}
+
+.processing,
+.success {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.processing h1,
+.success h1 {
+    font-size: 21px;
+    line-height: 1.18;
+    letter-spacing: -.035em;
+    margin: 0;
+    font-weight: 720;
+}
+
+.processing p,
+.success p {
+    color: #8e98ac;
+    font-size: 13px;
+    line-height: 1.55;
+    margin: 0;
+    max-width: 270px;
+}
+
+.success h1 span {
+    display: inline-block;
+    white-space: pre;
+}
+
+.success {
+    opacity: 0;
+}
+
+.status {
+    display: none;
+    font-size: 10px;
+    letter-spacing: .15em;
+    color: #76dca7;
+    font-weight: 700;
+}
+
+.detail {
+    width: 100%;
+    border: 1px solid #202735;
+    border-radius: 8px;
+    background: #08090c;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 13px;
+    margin-top: 6px;
+    opacity: 0;
+}
+
+.detail small {
+    color: #a0aec3;
+    font-size: 12px;
+}
+
+.detail strong {
+    font-size: 13px;
+    letter-spacing: .05em;
+    color: #d9e5f7;
+}
+
+.actions {
+    width: 100%;
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+    opacity: 0;
+}
+
+.actions button {
+    height: 44px;
+    border-radius: 8px;
+    font-weight: 650;
+    font-size: 12px;
+}
+
+.back {
+    background: #243f7d;
+    border: 1px solid #345799;
+    color: white;
+}
+
+.whats {
+    background: transparent;
+    border: 1px solid #29446e;
+    color: #e6ebf7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+}
+
+.whats svg {
+    width: 19px;
+    height: 19px;
+}
+
+.foot {
+    text-align: center;
+    margin-top: 8px;
+}
+
+.replay {
+    border: 0;
+    background: none;
+    color: #8e98ac;
+    font-size: 12px;
+    padding: 8px;
+    letter-spacing: .02em;
+}
+
+.note {
+    display: none;
+    position: absolute;
+    bottom: 88px;
+    left: 25px;
+    right: 25px;
+    padding: 13px;
+    border: 1px solid #36533f;
+    background: #10251b;
+    color: #d4f3df;
+    border-radius: 12px;
+    font-size: 12px;
+    text-align: center;
+    z-index: 5;
+}
+
+@media (max-width: 440px) {
+    .screen {
+        border: 0;
+        border-radius: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pulse {
+        display: none;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<section class="screen">
+
+    <main class="main">
+
+        <div class="orb">
+            <div class="halo"></div>
+            <div class="pulse"></div>
+
+            <svg viewBox="0 0 144 144" aria-hidden="true">
+
+                <circle
+                    class="disc"
+                    cx="72"
+                    cy="72"
+                    r="55"
+                />
+
+                <circle
+                    class="ringbg"
+                    cx="72"
+                    cy="72"
+                    r="58"
+                />
+
+                <circle
+                    class="ring"
+                    cx="72"
+                    cy="72"
+                    r="58"
+                    stroke-dasharray="105 364.425"
+                />
+
+                <path
+                    class="check"
+                    d="M49 72 L65 88 L96 56"
+                />
+
+            </svg>
+        </div>
+
+        <div class="copy" aria-live="polite">
+
+            <div class="processing">
+                <h1>Registrando seu pedido...</h1>
+                <p>Estamos finalizando os detalhes.</p>
+            </div>
+
+            <div class="success">
+
+                <div class="status">
+                    PEDIDO REGISTRADO
+                </div>
+
+                <h1
+                    aria-label="Pedido efetuado com sucesso!"
+                    id="headline"
+                ></h1>
+
+                <p>
+                    Seu pedido foi recebido e está aguardando confirmação.
+                </p>
+
+            </div>
+
+        </div>
+
+        <div class="detail">
+            <small>Número do pedido</small>
+            <strong id="orderCode"></strong>
+        </div>
+
+        <div class="actions">
+
+            <button class="back">
+                Voltar ao catálogo
+            </button>
+
+        </div>
+
+    </main>
+
+</section>
+
+<script>
+
+const q = s => document.querySelector(s);
+
+const clamp = x => Math.max(0, Math.min(1, x));
+
+const ease = x => 1 - Math.pow(1 - clamp(x), 3);
+
+const lerp = (a, b, t) => a + (b - a) * t;
+
+const circ = 2 * Math.PI * 58;
+
+const headline = q('#headline');
+
+for (const [i, word] of [
+    'Pedido',
+    'efetuado',
+    'com',
+    'sucesso!'
+].entries()) {
+
+    const w = document.createElement('span');
+
+    for (const c of word) {
+
+        const ch = document.createElement('span');
+
+        ch.textContent = c;
+        ch.setAttribute('aria-hidden', 'true');
+
+        w.append(ch);
+    }
+
+    headline.append(w);
+
+    if (i !== 3) {
+        headline.append(document.createTextNode(' '));
+    }
+}
+
+const letters = [
+    ...headline.querySelectorAll('span > span')
+];
+
+function render(t) {
+
+    const morph = ease((t - 1.65) / .67);
+    const check = ease((t - 2.15) / .57);
+    const reveal = ease((t - 2.52) / .28);
+    const tail = ease((t - 3.05) / .65);
+    const p = clamp((t - 2.18) / .8);
+
+    const ring = q('.ring');
+
+    let angle = t < 1.65
+        ? -90 + t * 400
+        : 570 + 80 * morph;
+
+    ring.style.transform = `rotate(${angle}deg)`;
+
+    ring.style.strokeDasharray =
+        `${lerp(98, circ, morph)} ${circ}`;
+
+    ring.style.stroke = `rgb(
+        ${Math.round(lerp(52, 64, morph))},
+        ${Math.round(lerp(87, 204, morph))},
+        ${Math.round(lerp(153, 133, morph))}
+    )`;
+
+    ring.style.filter = `drop-shadow(
+        0 0 ${lerp(3, 6, morph)}px
+        ${morph > .5 ? '#2cc98680' : '#3479ef80'}
+    )`;
+
+    q('.disc').style.opacity = morph * .82;
+
+    q('.ringbg').style.opacity = 1 - morph;
+
+    // Correção: o check fica invisível durante o carregamento.
+    q('.check').style.strokeDashoffset = 66 * (1 - check);
+    q('.check').style.opacity = check > 0.02 ? 1 : 0;
+
+    q('.halo').style.background =
+        morph > .5 ? '#28b876' : '#2780ff';
+
+    q('.halo').style.opacity = .13 + .09 * morph;
+
+    q('.pulse').style.opacity =
+        p > 0 && p < 1 ? .37 * (1 - p) : 0;
+
+    q('.pulse').style.transform =
+        `scale(${1 + .38 * p})`;
+
+    q('.processing').style.opacity =
+        1 - ease((t - 1.74) / .34);
+
+    q('.processing').style.transform =
+        `translateY(${-7 * morph}px)`;
+
+    q('.success').style.opacity = reveal;
+
+    letters.forEach((el, i) => {
+
+        let v = ease(
+            (t - 2.57 - i * .023) / .35
+        );
+
+        el.style.opacity = v;
+
+        el.style.transform =
+            `translateY(${8 * (1 - v)}px)`;
+    });
+
+    q('.success p').style.opacity =
+        ease((t - 3.0) / .4);
+
+    for (const el of [
+        q('.detail'),
+        q('.actions')
+    ]) {
+
+        el.style.opacity = tail;
+
+        el.style.transform =
+            `translateY(${12 * (1 - tail)}px)`;
+
+        el.style.pointerEvents =
+            tail > .95 ? 'auto' : 'none';
+    }
+
+    q('.actions').inert = tail <= .95;
+}
+
+let frame;
+
+function play() {
+
+    cancelAnimationFrame(frame);
+
+    render(0);
+
+    if (
+        matchMedia(
+            '(prefers-reduced-motion: reduce)'
+        ).matches
+    ) {
+        render(4.2);
+        return;
+    }
+
+    const start = performance.now();
+
+    function step(now) {
+
+        const t = (now - start) / 1000;
+
+        render(t);
+
+        if (t < 4.2) {
+            frame = requestAnimationFrame(step);
+        }
+    }
+
+    frame = requestAnimationFrame(step);
+}
+
+const code = location.hash.slice(1);
+q('#orderCode').textContent = /^KM-[A-F0-9]{8}$/.test(code) ? '#' + code : '—';
+q('.back').onclick = () => {
+    if (window.parent === window) location.replace('./');
+    else window.parent.postMessage('km:catalog-return', location.origin);
+};
+
+play();
+</script>
+</body>
+</html>
