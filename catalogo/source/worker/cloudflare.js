@@ -1,3 +1,4 @@
+import {editPhoto} from './photo-editor.js';
 import {catalogOrders} from './catalog-orders.js';
 import legacy from './index.js';
 import {D1Store} from './d1-store.js';
@@ -37,8 +38,9 @@ export default {async fetch(r,e,ctx){try{const u=new URL(r.url),origin=r.headers
   return quote.status==='quoted'?quote.feeCents:null;
  });
  // Keep delivery code independent; without its private credentials the existing code safely returns a pending quote.
- const isWrite=r.method!=='GET'&&r.method!=='HEAD';const privateRoute=u.pathname==='/api/export'||u.pathname==='/api/insights'||u.pathname==='/api/diagnostics/status'||(u.pathname==='/api/catalog'&&isWrite)||u.pathname==='/api/upload'||(u.pathname==='/api/catalog-visit'&&r.method==='GET');
+ const isWrite=r.method!=='GET'&&r.method!=='HEAD';const privateRoute=u.pathname==='/api/photo-edit'||u.pathname==='/api/export'||u.pathname==='/api/insights'||u.pathname==='/api/diagnostics/status'||(u.pathname==='/api/catalog'&&isWrite)||u.pathname==='/api/upload'||(u.pathname==='/api/catalog-visit'&&r.method==='GET');
  const admin=privateRoute||u.pathname==='/api/session'?await verify(r,e):null;if(u.pathname==='/api/session')return reply(r,{admin:!!admin});if(privateRoute&&!admin)return reply(r,{error:'Acesso restrito.'},401);if(privateRoute&&isWrite&&!origin)return reply(r,{error:'Origem inválida.'},403);
+ if(u.pathname==='/api/photo-edit')return r.method==='POST'?await editPhoto(r,e,reply,cors):reply(r,{error:'Método inválido.'},405);
  if(u.pathname==='/api/catalog'&&r.method==='PUT')return await saveCatalog(r,e,bucket);
  if(u.pathname==='/api/catalog')return reply(r,{error:'Método inválido.'},405);
  if(u.pathname==='/api/upload'&&r.method==='POST'){const type=r.headers.get('content-type'),data=new Uint8Array(await r.clone().arrayBuffer());if(data.length<12||data.length>5*1024*1024)return reply(r,{error:'Foto inválida ou muito grande.'},400);const jpg=data[0]===255&&data[1]===216&&data[2]===255,png=data[0]===137&&data[1]===80&&data[2]===78&&data[3]===71,webp=String.fromCharCode(...data.slice(0,4))==='RIFF'&&String.fromCharCode(...data.slice(8,12))==='WEBP';if(!((type==='image/jpeg'&&jpg)||(type==='image/png'&&png)||(type==='image/webp'&&webp)))return reply(r,{error:'Use uma imagem JPG, PNG ou WebP válida.'},400)}
