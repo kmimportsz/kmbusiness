@@ -374,7 +374,7 @@ header {
         </div>
 
         <div class="detail">
-            <small>Número do pedido</small>
+            <small id="orderCodeLabel">Número do pedido</small>
             <strong id="orderCode"></strong>
         </div>
 
@@ -556,8 +556,13 @@ function play() {
     frame = requestAnimationFrame(step);
 }
 
-const code = location.hash.slice(1);
-q('#orderCode').textContent = /^KM-[A-F0-9]{8}$/.test(code) ? '#' + code : '—';
+let codes = [];
+try {
+    codes = decodeURIComponent(location.hash.slice(1)).split(',').filter(code => /^KM-[A-F0-9]{8}(?:-\d{3})?$/.test(code));
+} catch {}
+q('#orderCodeLabel').textContent = codes.length > 1 ? 'Números dos pedidos' : 'Número do pedido';
+q('#orderCode').textContent = codes.map(code => '#' + code).join(' · ') || '—';
+q('#orderCode').style.cssText = 'max-height:110px;overflow:auto;text-align:right;overflow-wrap:anywhere';
 q('.back').onclick = () => {
     if (window.parent === window) location.replace('./');
     else window.parent.postMessage('km:catalog-return', location.origin);

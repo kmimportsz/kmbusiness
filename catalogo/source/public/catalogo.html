@@ -756,7 +756,7 @@ $('confirmOrder').onclick=async event=>{
   if(result.status==='rejected'){try{sessionStorage.removeItem('km.catalog.order')}catch{}throw Error('Este pedido foi recusado pela loja. Confirme novamente para registrar outro.');}
   if(rememberName.checked){try{localStorage.setItem(rememberedNameKey,body.name)}catch{}}
   const dialog=$('orderConfirmation');
-  dialog.querySelector('iframe').src='./confirmacao.html#'+encodeURIComponent(result.code);
+  dialog.querySelector('iframe').src='./confirmacao.html?v=pedidos-2#'+encodeURIComponent((result.codes || [result.code]).join(','));
   $('summaryDialog').close();
   dialog.showModal();
   selected.clear();

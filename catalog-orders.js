@@ -17,11 +17,16 @@ async function catalogOrderApi(action, data) {
   return result;
 }
 
+function catalogOrderPhoto(item) {
+  return /^\/images\/[a-f0-9-]{36}$/i.test(item?.photo || '')
+    ? new URL(item.photo, catalogOrdersUrl).href : '';
+}
+
 function catalogOrderPage() {
   const cards = pendingCatalogOrders.map(order =>
     `<div class="card item"><b>${esc(order.code)} · ${esc(order.name)}</b>
     <div class="sub">${money(order.totalCents / 100)} · ${order.status === 'approving' ? 'Aceite em andamento' : 'Aguardando decisão'}</div>
-    <button type="button" data-catalog-order="${esc(order.id)}">Conferir pedido</button></div>`).join('');
+    <button type="button" data-catalog-order="${esc(order.id)}">Revisar pedido</button></div>`).join('');
   return `<div class="section-top"><h1>Pedidos do catálogo</h1><button type="button" class="g" onclick="refreshCatalogOrders()">Atualizar</button></div>
     <p class="sub" role="status">${esc(ordersError || (ordersLoading ? 'Carregando pedidos…' : cards ? '' : 'Nenhum pedido pendente.'))}</p>${cards}`;
 }
@@ -47,9 +52,13 @@ async function refreshCatalogOrders() {
 function openCatalogOrder(order) {
   const approving = order.status === 'approving';
   const address = order.address;
-  const lines = order.items.map(item => `${item.quantity} × ${item.brand} — ${item.model} · ${item.size}`);
-  modal(`<h1>Pedido ${esc(order.code)}</h1>
-    <ul>${lines.map(line => '<li>' + esc(line) + '</li>').join('')}</ul>
+  const lines = order.items.map(item => {
+    const photo = catalogOrderPhoto(item);
+    return `<li class="row" style="margin:8px 0">${photo ? `<img src="${photo}" alt="Foto de ${esc(item.model)}" style="width:80px;height:80px;object-fit:cover;border-radius:8px">` : ''}
+      <span>${esc(`${item.quantity} × ${item.brand} — ${item.model} · ${item.size}`)}</span></li>`;
+  });
+  modal(`<h1>Revisar pedido ${esc(order.code)}</h1>
+    <ul>${lines.join('')}</ul>
     <p>${address ? esc(`${address.street}, ${address.number} · CEP ${address.cep} · ${address.reference}`) : 'Retirada'}</p>
     ${order.shippingCents === null ? '<p class="warn">Frete pendente. Inclua o valor combinado no total antes de aceitar.</p>' : ''}
     <form id="catalogOrderForm">
@@ -75,8 +84,8 @@ function openCatalogOrder(order) {
     buttons.forEach(button => {button.disabled = true;});
     $('catalogOrderFeedback').textContent = '';
     try {
-      if (action === 'approve' && (!au?.currentUser || !db || !cloudOn || !ready.sales)) {
-        throw Error('Aguarde a sincronização das vendas e tente novamente.');
+      if (action === 'approve' && (!au?.currentUser || !db)) {
+        throw Error('Entre novamente no Business para registrar a venda.');
       }
       const fields = form.elements;
       const digits = fields.phone.value.replace(/\D/g,'');
@@ -118,14 +127,22 @@ async function registerCatalogSale(order) {
   const address = order.address;
   const fulfillment = address ? `Entrega: ${address.street}, ${address.number}, CEP ${address.cep}. ${address.reference}` : 'Retirada';
   const at = new Date().toISOString();
-  const sale = {id, pid: '', name, img: '', cost: (order.costCents || 0) / 100, price, client: order.name, phone: order.phone,
+  const sale = {id, pid: '', name, img: catalogOrderPhoto(order.items[0]), cost: (order.costCents || 0) / 100, price, client: order.name, phone: order.phone,
     note: [order.code, fulfillment, order.note].filter(Boolean).join(' · '),
     date, inst: [{v: price, d: date, paid: false}], createdAt: at, source: 'catalog',
     events: [{id, label: 'Pedido do catálogo aceito', actor: au.currentUser.email || 'Business', at}]};
-  await db.runTransaction(async transaction => {
+  const user = au.currentUser;
+  const persisted = await db.runTransaction(async transaction => {
     const current = await transaction.get(ref);
-    if (!current.exists) transaction.set(ref, sale);
+    if (current.exists) return {...current.data(), id};
+    transaction.set(ref, sale);
+    return sale;
   });
+  if (au.currentUser !== user) return;
+  const index = S.sales.findIndex(item => item.id === id);
+  if (index === -1) S.sales.push(persisted);
+  else S.sales[index] = persisted;
+  last.sales[id] = JSON.stringify(persisted);
 }
 
 document.addEventListener('click', event => {

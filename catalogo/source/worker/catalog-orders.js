@@ -10,10 +10,15 @@ export async function catalogOrders(request, env, bucket, reply, verify, quoteSh
   if (request.method === 'GET') {
     if (!await verify(request, env)) return fail('Acesso restrito.', 401);
     const {results} = await env.DB.prepare(
-      'SELECT key FROM objects WHERE key>=? AND key<? AND content_type IN (?,?) ORDER BY key LIMIT 100'
+      'SELECT CAST(data AS TEXT) AS order_json FROM objects WHERE key>=? AND key<? AND content_type IN (?,?) ORDER BY key LIMIT 100'
     ).bind(prefix, 'customer-orders0', type('pending'), type('approving')).all();
-    const orders = await Promise.all(results.map(async row => (await bucket.get(row.key))?.json()));
-    return reply(request, {orders: orders.filter(order => ['pending','approving'].includes(order?.status))});
+    const orders = results.map(row => JSON.parse(row.order_json));
+    if (orders.some(order => order.items.some(item => !item.photo))) {
+      const catalog = await (await bucket.get('catalog.json'))?.json();
+      const photos = new Map((catalog?.products || []).map(item => [item.id, item.photo]));
+      for (const order of orders) for (const item of order.items) item.photo ||= photos.get(item.id);
+    }
+    return reply(request, {orders});
   }
   if (!['POST','PUT'].includes(request.method)) return fail('Método inválido.', 405);
   if (!request.headers.get('origin')) return fail('Origem inválida.', 403);
@@ -55,7 +60,7 @@ export async function catalogOrders(request, env, bucket, reply, verify, quoteSh
     return updated ? reply(request, {order: stored}) : fail('O pedido mudou. Atualize a lista.', 409);
   }
 
-  const receipt = order => reply(request, {code: order.code, status: order.status});
+  const receipt = order => reply(request, {code: order.code, codes: order.codes || [order.code], status: order.status});
   if (existing) return receipt(await existing.json());
   if (!clean(body.name,120) || body.name.trim().split(/\s+/).length < 2 ||
       !/^55[1-9]\d{9,10}$/.test(body.phone) || !clean(body.note,500) ||
@@ -76,8 +81,10 @@ export async function catalogOrders(request, env, bucket, reply, verify, quoteSh
     }
     ids.add(line.id);
     items.push({id: line.id, brand: product.brand, model: product.model,
-      size: product.size, quantity: line.quantity, unitCents: line.unitCents});
+      size: product.size, photo: product.photo, quantity: line.quantity, unitCents: line.unitCents});
   }
+  const units = items.reduce((total, item) => total + item.quantity, 0);
+  if (units > 200) return fail('Confirme até 200 unidades por vez.');
   let address = null;
   let shippingCents = 0;
   if (body.mode === 'delivery') {
@@ -93,6 +100,37 @@ export async function catalogOrders(request, env, bucket, reply, verify, quoteSh
   const order = {id: body.id, code: 'KM-' + body.id.slice(0,8).toUpperCase(), status: 'pending', revision: 1,
     createdAt: new Date().toISOString(), name: body.name.trim(), phone: body.phone, mode: body.mode,
     note: body.note, address, items, shippingCents, totalCents};
-  if (await save(order, {etagDoesNotMatch: '*'})) return receipt(order);
+  if (units === 1) {
+    if (await save(order, {etagDoesNotMatch: '*'})) return receipt(order);
+    return receipt(await (await bucket.get(key)).json());
+  }
+
+  const rows = [];
+  for (const item of items) {
+    for (let quantity = 0; quantity < item.quantity; quantity++) {
+      const index = rows.length;
+      const fee = shippingCents === null ? null : Math.floor(shippingCents / units) + Number(index < shippingCents % units);
+      rows.push({...order, id: crypto.randomUUID(), code: order.code + '-' + String(index + 1).padStart(3, '0'),
+        items: [{...item, quantity: 1}], shippingCents: fee, totalCents: item.unitCents + (fee ?? 0)});
+    }
+  }
+  const batchReceipt = {code: rows[0].code, codes: rows.map(row => row.code), status: 'pending'};
+  await storeOrderBatch(env.DB, key, batchReceipt, rows);
   return receipt(await (await bucket.get(key)).json());
+}
+
+// A retry returns the original receipt. D1 commits all child orders and the receipt together.
+async function storeOrderBatch(db, key, receipt, orders) {
+  const marker = crypto.randomUUID();
+  const summary = JSON.stringify(receipt);
+  await db.batch([
+    db.prepare(`INSERT INTO objects(key,etag,content_type,size,data)
+      VALUES (?,?,?,length(CAST(? AS BLOB)),CAST(? AS BLOB)) ON CONFLICT(key) DO NOTHING`)
+      .bind(key, marker, type('receipt'), summary, summary),
+    db.prepare(`INSERT INTO objects(key,etag,content_type,size,data)
+      SELECT ? || json_extract(value,'$.id'), json_extract(value,'$.id'), ?,
+        length(CAST(value AS BLOB)), CAST(value AS BLOB)
+      FROM json_each(?) WHERE (SELECT etag FROM objects WHERE key=?)=?`)
+      .bind(prefix, type('pending'), JSON.stringify(orders), key, marker)
+  ]);
 }
