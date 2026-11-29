@@ -9,4 +9,4 @@ Candidata isolada. Não mesclar/publicar os endereços oficiais antes da homolog
 - Credenciais de frete GEOAPIFY_API_KEY, DELIVERY_ORIGIN_POSTCODE, DELIVERY_ORIGIN_ADDRESS, DELIVERY_ORIGIN_COORDINATES, DELIVERY_RULES_CONFIRMED devem ser recuperadas/configuradas de forma segura. Sem elas, cotação fica pendente.
 - Backup original preservado; somente IDs órfãos das coleções são removidos da cópia ativa. Histórico financeiro e ambiente de testes intactos. Estatísticas antigas não foram incluídas no ZIP.
 - Tamanhos de vestuário validados; nova sessão após recarregar. Controle de concorrência pela revisão e pelo etag do banco.
-- Candidata não inclui o editor de todos os textos ou o agrupamento de variantes em um único cartão. Esses itens não devem ser anunciados como concluídos.
+- Tamanhos padronizados de vestuário agrupados por marca/modelo, com preço e disponibilidade por tamanho; edição em lote, remoção explícita, seleção no cartão e no detalhe. Personalização por opções de texto de vestuário (não é um editor de rótulos livres). Validação no servidor impede variantes repetidas e textos fora das opções. Necessária homologação real antes da publicação.
