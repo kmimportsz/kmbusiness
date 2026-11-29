@@ -74,7 +74,7 @@ export async function catalogOrders(request, env, bucket, reply, verify, quoteSh
   const items = [];
   for (const line of body.items) {
     const product = byId.get(line?.id);
-    if (!product || product.available === false || ids.has(line.id) ||
+    if (!product || product.available === false || product.modelSoldOut === true || ids.has(line.id) ||
         !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 99 ||
         Math.round(product.price * 100) !== line.unitCents) {
       return fail('Um produto ou preço mudou. Confira a sacola novamente.', 409);
