@@ -9,7 +9,11 @@ const ID=/^[0-9a-f-]{36}$/i;
 function text(v,min,max){return typeof v==='string'&&v.trim().length>=min&&v.length<=max&&!/[\u0000-\u001f\u007f]/.test(v)}
 const COPY_MAX={"title":70,"all":30,"bestSellers":30,"budget":30,"newArrivals":30,"sizeLabel":45};
 function validCopyText(k,v){return Object.hasOwn(COPY_MAX,k)&&typeof v==='string'&&Boolean(v.trim())&&v.length<=COPY_MAX[k]&&!/[\u0000-\u001f\u007f<>]/u.test(v)}
-function validAppearance(value){return value===undefined||(value&&typeof value==='object'&&!Array.isArray(value)&&Object.entries(value).every(([k,v])=>validCopyText(k,v)))}
+function validInterfaceTexts(value){
+ return value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length<=1000&&Object.entries(value).every(([key,text])=>
+  key.length>0&&key.length<=400&&typeof text==='string'&&Boolean(text.trim())&&text.length<=600&&!/[\u0000-\u001f\u007f]/u.test(key+text));
+}
+function validAppearance(value){return value===undefined||(value&&typeof value==='object'&&!Array.isArray(value)&&Object.entries(value).every(([k,v])=>k==='interfaceTexts'?validInterfaceTexts(v):validCopyText(k,v)))}
 export function validCatalog(c){return c&&typeof c==='object'&&!Array.isArray(c)&&Object.keys(c).every(k=>['products','phone','collections','replyTime','serviceHours','revision','appearance'].includes(k))&&validAppearance(c.appearance)&&Array.isArray(c.products)&&c.products.length<=500&&/^\d{10,15}$/.test(c.phone||'')&&Number.isSafeInteger(c.revision)&&c.revision>0&&text(c.replyTime||'',0,120)&&text(c.serviceHours||'',0,150)&&c.products.every(p=>p&&Object.keys(p).every(k=>['id','brand','model','size','price','photo','available','description','modelSoldOut'].includes(k))&&ID.test(p.id)&&text(p.brand,1,80)&&text(p.model,1,100)&&text(p.description||'',0,500)&&text(p.size,1,60)&&typeof p.available==='boolean'&&(p.modelSoldOut===undefined||typeof p.modelSoldOut==='boolean')&&typeof p.price==='number'&&Number.isFinite(p.price)&&p.price>0&&p.price<=100000&&/^\/images\/[0-9a-f-]{36}$/i.test(p.photo||''))&&new Set(c.products.map(p=>p.id)).size===c.products.length&&c.collections&&Object.keys(c.collections).every(k=>['bestSellers','budget','newArrivals'].includes(k))&&Object.values(c.collections).every(a=>Array.isArray(a)&&a.length<=500&&a.every(id=>typeof id==='string'&&ID.test(id)))}
 const capitalizeWords=value=>value.replace(/(^|\s)(\p{Ll})/gu,(_,space,letter)=>space+letter.toLocaleUpperCase('pt-BR'));
 function capitalizeCatalog(catalog){

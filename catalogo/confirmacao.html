@@ -375,7 +375,7 @@ header {
 
         <div class="detail">
             <small id="orderCodeLabel">Número do pedido</small>
-            <strong id="orderCode"></strong>
+            <strong id="orderCode" data-copy-data></strong>
         </div>
 
         <div class="actions">
@@ -569,6 +569,70 @@ q('.back').onclick = () => {
 };
 
 play();
+</script>
+<script>
+(() => {
+ const github='https://kmimportsz.github.io';
+ const worker='https://km-camisetas-oficial.km-prospect-ai-app.workers.dev';
+ const parents=new Set([github,worker]);
+ const preview=window.parent!==window&&new URLSearchParams(location.search).get('editar-textos')==='1';
+ let editing=preview,overrides={},parentOrigin='';
+ const originals=new WeakMap();
+ const ignore='script,style,svg,textarea,[contenteditable],.card-brand,.model,.price,.brand-heading,.summary-brand,.summary-item h3,.summary-size,.bag-options option[value]:not([value=""]),[data-copy-data]';
+ const normalize=text=>text.trim().replace(/\s+/g,' ');
+ function update(node){
+  if(node.nodeType!==Node.TEXT_NODE||!node.parentElement||node.parentElement.closest(ignore))return;
+  const current=node.nodeValue;
+  let record=originals.get(node);
+  if(!record||record.rendered!==current)record={raw:current,rendered:current};
+  const key=normalize(record.raw);
+  if(!key||key.length>400||!/[\p{L}]/u.test(key))return;
+  const value=Object.hasOwn(overrides,key)?overrides[key]:key;
+  record.rendered=key===value?record.raw:record.raw.replace(record.raw.trim(),()=>value);
+  originals.set(node,record);
+  if(current!==record.rendered)node.nodeValue=record.rendered;
+ }
+ function visit(root){
+  if(root.nodeType===Node.TEXT_NODE)return update(root);
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  for(let node=walker.nextNode();node;node=walker.nextNode())update(node);
+ }
+ new MutationObserver(records=>{
+  for(const record of records){
+   if(record.type==='characterData')update(record.target);
+   else for(const node of record.addedNodes)visit(node);
+  }
+ }).observe(document.body,{childList:true,characterData:true,subtree:true});
+ function use(texts){overrides=texts||{};visit(document.body)}
+ if(typeof data!=='undefined'){
+  document.addEventListener('km:catalog-copy',()=>use(data.appearance?.interfaceTexts));
+ }else{
+  fetch(worker+'/api/catalog').then(response=>response.json()).then(catalog=>{if(!parentOrigin)use(catalog.appearance?.interfaceTexts)}).catch(()=>{});
+ }
+ if(!preview)return;
+ window.addEventListener('message',event=>{
+  if(event.source!==window.parent||!parents.has(event.origin)||event.data?.type!=='km:copy-settings')return;
+  parentOrigin=event.origin;
+  editing=event.data.editing===true;
+  document.body.classList.toggle('copy-editing',editing);
+  use(event.data.texts);
+ });
+ document.addEventListener('click',event=>{
+  const target=event.target;
+  if(!editing){
+   if(target.closest('#confirmOrder')){event.preventDefault();event.stopImmediatePropagation()}
+   if(target.closest('a[target="_blank"]')){event.preventDefault();event.stopImmediatePropagation()}
+   return;
+  }
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if(!parentOrigin)return;
+  const node=[...target.childNodes].find(node=>originals.has(node))||
+   [...target.querySelectorAll('*')].flatMap(el=>[...el.childNodes]).find(node=>originals.has(node));
+  const key=node&&normalize(originals.get(node).raw);
+  if(key)window.parent.postMessage({type:'km:copy-select',key,value:node.nodeValue.trim()},parentOrigin);
+ },true);
+})();
 </script>
 </body>
 </html>
