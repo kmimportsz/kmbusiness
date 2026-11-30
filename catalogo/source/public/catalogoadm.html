@@ -164,7 +164,7 @@ body:has(#productDialog[open]){overflow:hidden}
 #orderList [data-drop=before]{box-shadow:-4px 0 #6bb0ff}
 #orderList [data-drop=after]{box-shadow:4px 0 #6bb0ff}
 #orderList [aria-pressed=true]{outline:2px solid #6bb0ff}
-#shortcutAction{display:block;width:100%;margin:8px 0 14px;padding:11px;color:inherit;background:#090f18;border:1px solid #344968;border-radius:7px;font:inherit}
+#shortcutAction,#orderMode{display:block;width:100%;margin:8px 0 14px;padding:11px;color:inherit;background:#090f18;border:1px solid #344968;border-radius:7px;font:inherit}
 #shortcutList{display:grid;gap:8px;padding:0;list-style:none}
 #shortcutList li{display:flex;justify-content:space-between;align-items:center;gap:12px}
 #shortcutList kbd{display:inline-block;padding:4px 6px;border:1px solid #3d526c;border-radius:5px;color:#b5d6ff}
@@ -458,7 +458,7 @@ header .nav { flex-shrink: 0; }
 <label><span><input type="checkbox" id="kmTextMode" checked> Clicar para editar</span></label>
 <p><button type="button" class="secondary" id="kmPreviewCatalog">Vitrine</button> <button type="button" class="secondary" id="kmPreviewConfirmation">Confirmação do pedido</button></p><p class="notice">Desmarque para abrir a sacola, o menu ou os detalhes. Depois, marque de novo e clique no texto.</p>
 <div id="kmVisualTextEditor" hidden><label for="kmVisualText">Texto selecionado</label><textarea id="kmVisualText" rows="3" maxlength="600"></textarea><button class="secondary" type="button" id="kmApplyVisualText">Aplicar na prévia</button> <button class="secondary" type="button" id="kmResetVisualText">Restaurar texto</button></div>
-<iframe id="kmTextPreview" title="Prévia editável do catálogo" style="width:100%;height:55vh;border:1px solid #293752;border-radius:8px;margin:10px 0"></iframe></section><p id="kmCopyError" class="notice" role="alert"></p><div class="actions"><button class="primary" type="submit">Salvar textos</button><button type="button" class="secondary" id="kmResetCopy">Restaurar padrões</button></div></form></dialog><dialog id="collectionDialog"><form id="collectionForm"><div class="section-title"><h2 id="collectionTitle">Escolher modelos</h2><button class="secondary" type="button" id="closeCollection" aria-label="Fechar">×</button></div><p class="notice">Marque os itens já cadastrados. As fotos, tamanhos e valores serão os mesmos do catálogo. Desmarcar tira o item só desta aba.</p><div id="collectionOptions" class="collection-options"></div><button class="primary" id="saveCollection">Salvar seleção →</button></form></dialog><dialog id="orderDialog"><form id="orderForm"><div class="section-title"><h2>Organizar catálogo</h2><button class="secondary" type="button" id="closeOrder" aria-label="Fechar">×</button></div><p class="notice">Arraste os modelos para mudar a ordem. No celular, segure a alça. Pelo teclado, pressione Espaço e use as teclas direcionais.</p><div id="orderList"></div><p class="notice" id="orderStatus" role="status"></p><button class="primary" id="saveOrder">Salvar ordem →</button></form></dialog><dialog id="shortcutDialog"><form id="shortcutForm"><div class="section-title"><h2>Atalhos</h2><button type="button" class="secondary" id="closeShortcuts" aria-label="Fechar atalhos">×</button></div>
+<iframe id="kmTextPreview" title="Prévia editável do catálogo" style="width:100%;height:55vh;border:1px solid #293752;border-radius:8px;margin:10px 0"></iframe></section><p id="kmCopyError" class="notice" role="alert"></p><div class="actions"><button class="primary" type="submit">Salvar textos</button><button type="button" class="secondary" id="kmResetCopy">Restaurar padrões</button></div></form></dialog><dialog id="collectionDialog"><form id="collectionForm"><div class="section-title"><h2 id="collectionTitle">Escolher modelos</h2><button class="secondary" type="button" id="closeCollection" aria-label="Fechar">×</button></div><p class="notice">Marque os itens já cadastrados. As fotos, tamanhos e valores serão os mesmos do catálogo. Desmarcar tira o item só desta aba.</p><div id="collectionOptions" class="collection-options"></div><button class="primary" id="saveCollection">Salvar seleção →</button></form></dialog><dialog id="orderDialog"><form id="orderForm"><div class="section-title"><h2>Organizar catálogo</h2><button class="secondary" type="button" id="closeOrder" aria-label="Fechar">×</button></div><p class="notice">Arraste os modelos para mudar a ordem. No celular, segure a alça. Pelo teclado, pressione Espaço e use as teclas direcionais.</p><label for="orderMode">Organizar por</label><select id="orderMode"><option value="models">Modelos</option><option value="brands">Marcas</option></select><div id="orderList"></div><p class="notice" id="orderStatus" role="status"></p><button class="primary" id="saveOrder">Salvar ordem →</button></form></dialog><dialog id="shortcutDialog"><form id="shortcutForm"><div class="section-title"><h2>Atalhos</h2><button type="button" class="secondary" id="closeShortcuts" aria-label="Fechar atalhos">×</button></div>
 <label for="shortcutAction">Ação</label><select id="shortcutAction"></select>
 <label for="shortcutKey">Combinação de teclas</label><input id="shortcutKey" type="text" readonly placeholder="Pressione as teclas" aria-describedby="shortcutHelp">
 <p id="shortcutHelp" class="notice">Exemplo: Ctrl+Alt+M para adicionar um modelo.</p>
@@ -838,24 +838,51 @@ $('grid').addEventListener('click',async e=>{
 let orderModels=[],dragOrder=null,keyboardOrder='',dragFrame=0;
 const orderList=$('orderList');
 const orderDialog=$('orderDialog');
+const orderMode=$('orderMode');
+function orderCards(){
+ if(orderMode.value==='models')return orderModels.map(group=>[group]);
+ const brands=new Map();
+ for(const group of orderModels){
+  const brand=group[0].brand.trim().toLocaleLowerCase('pt-BR');
+  if(!brands.has(brand))brands.set(brand,[]);
+  brands.get(brand).push(group);
+ }
+ return [...brands.values()];
+}
 function drawOrder(){
- orderList.innerHTML=orderModels.length?orderModels.map(group=>{
-  const product=group[0];
-  return `<button class="order-card" type="button" data-order-model="${esc(product.id)}" aria-pressed="${keyboardOrder===product.id}"><img draggable="false" src="${esc(photoPath(product))}" alt=""><span><small>${esc(product.brand)}</small><strong>${esc(product.model)}</strong></span><span class="order-grip" aria-hidden="true">⠿</span></button>`;
+ const byBrand=orderMode.value==='brands';
+ const cards=orderCards();
+ orderList.innerHTML=cards.length?cards.map(groups=>{
+  const product=groups[0][0];
+  const detail=byBrand?groups.length+(groups.length===1?' modelo':' modelos'):product.brand;
+  const title=byBrand?product.brand:product.model;
+  return `<button class="order-card" type="button" data-order-model="${esc(product.id)}" aria-pressed="${keyboardOrder===product.id}"><img draggable="false" src="${esc(photoPath(product))}" alt=""><span><small>${esc(detail)}</small><strong>${esc(title)}</strong></span><span class="order-grip" aria-hidden="true">⠿</span></button>`;
  }).join(''):'<p class="notice">Cadastre um modelo para organizar o catálogo.</p>';
 }
 function moveOrderModel(id,target,after=false){
- const from=orderModels.findIndex(group=>group[0].id===id),to=orderModels.findIndex(group=>group[0].id===target);
- if(from===-1||to===-1||from===to)return;
- const [model]=orderModels.splice(from,1);
- orderModels.splice(to-(from<to?1:0)+(after?1:0),0,model);
+ if(id===target)return;
+ const cards=orderCards();
+ const moving=cards.find(groups=>groups[0][0].id===id),destination=cards.find(groups=>groups[0][0].id===target);
+ if(!moving||!destination)return;
+ const anchor=after?destination.at(-1):destination[0];
+ const rest=orderModels.filter(group=>!moving.includes(group));
+ rest.splice(rest.indexOf(anchor)+(after?1:0),0,...moving);
+ orderModels=rest;
+ const position=orderCards().findIndex(groups=>groups[0][0].id===id)+1;
  drawOrder();
- const position=orderModels.findIndex(group=>group[0].id===id)+1;
- $('orderStatus').textContent=model[0].model+' · posição '+position+' de '+orderModels.length;
+ const product=moving[0][0],title=orderMode.value==='brands'?product.brand:product.model;
+ $('orderStatus').textContent=title+' · posição '+position+' de '+cards.length;
  orderList.querySelector('[data-order-model="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});
 }
+orderMode.onchange=()=>{
+ endOrderDrag(false);
+ keyboardOrder='';
+ $('orderStatus').textContent='';
+ drawOrder();
+};
 $('orderButton').onclick=()=>{
  orderModels=kmGroups(data.products);
+ orderMode.value='models';
  keyboardOrder='';
  $('orderStatus').textContent='';
  drawOrder();
@@ -921,9 +948,10 @@ orderList.addEventListener('keydown',event=>{
  const direction=moves[event.key];
  if(keyboardOrder!==id||!direction)return;
  event.preventDefault();
- const index=orderModels.findIndex(group=>group[0].id===id);
- const target=orderModels[index+direction];
- if(target)moveOrderModel(id,target[0].id,direction>0);
+ const cards=orderCards();
+ const index=cards.findIndex(groups=>groups[0][0].id===id);
+ const target=cards[index+direction];
+ if(target)moveOrderModel(id,target[0][0].id,direction>0);
 });
 $('orderForm').onsubmit=async event=>{
  event.preventDefault();
