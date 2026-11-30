@@ -168,6 +168,10 @@ body:has(#productDialog[open]){overflow:hidden}
 #shortcutList{display:grid;gap:8px;padding:0;list-style:none}
 #shortcutList li{display:flex;justify-content:space-between;align-items:center;gap:12px}
 #shortcutList kbd{display:inline-block;padding:4px 6px;border:1px solid #3d526c;border-radius:5px;color:#b5d6ff}
+
+#bulkOptions{margin:12px 0;padding:12px;border:1px solid #263650;border-radius:8px}
+#bulkOptions summary{cursor:pointer;font-weight:650}
+#bulkOptionsText{display:block;width:100%;box-sizing:border-box;min-height:100px;margin:8px 0 12px;padding:10px;border:1px solid #344764;border-radius:7px;background:#090f18;color:inherit;font:inherit;resize:vertical}
 </style><!-- km-premium-style:start --><style>
 /* PREMIUM UI 3.0 — presentation only, scoped additions and design tokens. */
 :root{--bg:#050505;--card:#0b0d12;--line:#242831;--muted:#9299a5;--blue:#0066ff;--km-light:#168bff;--km-text:#f5f7fa;--km-radius:16px;--km-ease:cubic-bezier(.22,1,.36,1)}
@@ -454,7 +458,11 @@ header .nav { flex-shrink: 0; }
 <button type="button" class="secondary" id="generatePhoto">Gerar prévia</button>
 <p id="photoEditorStatus" role="status"></p>
 <div id="photoEditResult" class="hidden"><img id="editedPhotoPreview" class="preview" alt="Prévia da edição por IA">
-<button type="button" class="secondary" id="applyEditedPhoto">Usar esta foto</button></div></details><p class="notice">JPG, PNG ou WebP · até 5 MB</p><label>Marca<input name="brand" required maxlength="80" placeholder="Nike"></label><div class="fields"><label>Modelo<input name="model" required maxlength="100" placeholder="Zara"></label></div><label>Valor do modelo (R$)<input name="modelPrice" type="number" min="0.01" max="100000" step="0.01" required placeholder="0,00"></label><p class="notice" id="kmModelPriceNote">O mesmo valor será aplicado a todas as opções.</p><fieldset class="km-variant-fieldset"><legend>Opções e disponibilidade</legend><p class="notice">Cada opção tem disponibilidade independente.</p><div id="kmSizeRows" class="km-size-rows"></div><button type="button" class="secondary" id="kmAddSize">+ Adicionar opção</button></fieldset><button class="primary" id="saveProduct">Salvar item →</button></form></dialog><dialog id="kmCopyDialog"><form id="kmCopyForm"><div class="section-title"><h2>Personalizar textos</h2><button type="button" class="secondary" id="kmCloseCopy" aria-label="Fechar">×</button></div><p class="notice">Digite seus próprios textos para o catálogo de vestuário. As alterações aparecem na vitrine depois de salvar.</p><div class="km-copy-fields"><label for="kmCopy-title">Título do catálogo<input type="text" id="kmCopy-title" name="title" maxlength="70" required autocomplete="off" placeholder="Explore o catálogo."></label><label for="kmCopy-all">Aba de todas as peças<input type="text" id="kmCopy-all" name="all" maxlength="30" required autocomplete="off" placeholder="Todos"></label><label for="kmCopy-bestSellers">Aba de mais vendidos<input type="text" id="kmCopy-bestSellers" name="bestSellers" maxlength="30" required autocomplete="off" placeholder="Mais vendidos"></label><label for="kmCopy-budget">Aba de preços<input type="text" id="kmCopy-budget" name="budget" maxlength="30" required autocomplete="off" placeholder="Mais baratos"></label><label for="kmCopy-newArrivals">Aba de novidades<input type="text" id="kmCopy-newArrivals" name="newArrivals" maxlength="30" required autocomplete="off" placeholder="Novidades"></label><label for="kmCopy-sizeLabel">Rótulo das opções<input type="text" id="kmCopy-sizeLabel" name="sizeLabel" maxlength="45" required autocomplete="off" placeholder="Opções"></label></div><p class="notice">O rótulo das opções deve identificar tamanho, numeração, medida ou manequim.</p><section aria-label="Editor visual de textos"><h3>Editar na prévia</h3>
+<button type="button" class="secondary" id="applyEditedPhoto">Usar esta foto</button></div></details><p class="notice">JPG, PNG ou WebP · até 5 MB</p><label>Marca<input name="brand" required maxlength="80" placeholder="Nike"></label><div class="fields"><label>Modelo<input name="model" required maxlength="100" placeholder="Zara"></label></div><label>Valor do modelo (R$)<input name="modelPrice" type="number" min="0.01" max="100000" step="0.01" required placeholder="0,00"></label><p class="notice" id="kmModelPriceNote">O mesmo valor será aplicado a todas as opções.</p><fieldset class="km-variant-fieldset"><legend>Opções e disponibilidade</legend><p class="notice">Cada opção tem disponibilidade independente.</p><div id="kmSizeRows" class="km-size-rows"></div><details id="bulkOptions"><summary>Colar lista</summary>
+<label for="bulkOptionsText">Uma opção por linha</label>
+<textarea id="bulkOptionsText" rows="6" placeholder="P&#10;M&#10;G&#10;GG"></textarea>
+<button type="button" class="secondary" id="applyBulkOptions">Adicionar opções da lista</button>
+<p class="notice" role="status" id="bulkOptionsStatus"></p></details><button type="button" class="secondary" id="kmAddSize">+ Adicionar opção</button></fieldset><button class="primary" id="saveProduct">Salvar item →</button></form></dialog><dialog id="kmCopyDialog"><form id="kmCopyForm"><div class="section-title"><h2>Personalizar textos</h2><button type="button" class="secondary" id="kmCloseCopy" aria-label="Fechar">×</button></div><p class="notice">Digite seus próprios textos para o catálogo de vestuário. As alterações aparecem na vitrine depois de salvar.</p><div class="km-copy-fields"><label for="kmCopy-title">Título do catálogo<input type="text" id="kmCopy-title" name="title" maxlength="70" required autocomplete="off" placeholder="Explore o catálogo."></label><label for="kmCopy-all">Aba de todas as peças<input type="text" id="kmCopy-all" name="all" maxlength="30" required autocomplete="off" placeholder="Todos"></label><label for="kmCopy-bestSellers">Aba de mais vendidos<input type="text" id="kmCopy-bestSellers" name="bestSellers" maxlength="30" required autocomplete="off" placeholder="Mais vendidos"></label><label for="kmCopy-budget">Aba de preços<input type="text" id="kmCopy-budget" name="budget" maxlength="30" required autocomplete="off" placeholder="Mais baratos"></label><label for="kmCopy-newArrivals">Aba de novidades<input type="text" id="kmCopy-newArrivals" name="newArrivals" maxlength="30" required autocomplete="off" placeholder="Novidades"></label><label for="kmCopy-sizeLabel">Rótulo das opções<input type="text" id="kmCopy-sizeLabel" name="sizeLabel" maxlength="45" required autocomplete="off" placeholder="Opções"></label></div><p class="notice">O rótulo das opções deve identificar tamanho, numeração, medida ou manequim.</p><section aria-label="Editor visual de textos"><h3>Editar na prévia</h3>
 <label><span><input type="checkbox" id="kmTextMode" checked> Clicar para editar</span></label>
 <p><button type="button" class="secondary" id="kmPreviewCatalog">Vitrine</button> <button type="button" class="secondary" id="kmPreviewConfirmation">Confirmação do pedido</button></p><p class="notice">Desmarque para abrir a sacola, o menu ou os detalhes. Depois, marque de novo e clique no texto.</p>
 <div id="kmVisualTextEditor" hidden><label for="kmVisualText">Texto selecionado</label><textarea id="kmVisualText" rows="3" maxlength="600"></textarea><button class="secondary" type="button" id="kmApplyVisualText">Aplicar na prévia</button> <button class="secondary" type="button" id="kmResetVisualText">Restaurar texto</button></div>
@@ -612,6 +620,8 @@ function keepProductDraft(){
    available:row.querySelector('[data-field="available"]').value==='true'
   })),
   prompt:$('photoPrompt').value,
+  bulkText:$('bulkOptionsText').value,
+  bulkOpen:$('bulkOptions').open,
   photo:appliedPhoto||$('photoInput').files[0]||null,
   aiPreview:editedPhoto,
   editorOpen:$('photoEditor').open
@@ -633,6 +643,8 @@ async function restoreProductDraft(version){
    for(const row of draft.options)kmAddSizeRow(row);
   }
   $('photoPrompt').value=draft.prompt||'';
+  $('bulkOptionsText').value=draft.bulkText||'';
+  $('bulkOptions').open=draft.bulkOpen===true;
   $('photoEditor').open=draft.editorOpen===true;
   if(draft.photo instanceof Blob){appliedPhoto=draft.photo;showProductPhoto(appliedPhoto)}
   if(draft.aiPreview instanceof Blob){
@@ -665,6 +677,8 @@ $('discardProductDraft').onclick=async()=>{
   $('kmSizeRows').replaceChildren();
   kmAddSizeRow();
   $('photoEditor').open=false;
+  $('bulkOptions').open=false;
+  $('bulkOptionsStatus').textContent='';
   draftingProduct=true;
   draftStatus.textContent='Rascunho descartado.';
  }catch{draftStatus.textContent='Não foi possível descartar o rascunho.'}
@@ -675,6 +689,8 @@ async function openForm(p){
  draftingProduct=false;
  $('productDraftTools').hidden=Boolean(p);
  draftStatus.textContent='';
+ $('bulkOptions').open=false;
+ $('bulkOptionsStatus').textContent='';
 const f=$('productForm');clearPhotoEdit();appliedPhoto=null;f.reset();$('photoEditor').open=false;kmEditingGroup=p?data.products.filter(v=>kmModelKey(v)===kmModelKey(p)):[];f.elements.id.value=p?.id||'';f.elements.brand.value=p?.brand||'';f.elements.model.value=p?.model||'';const prices=new Set(kmEditingGroup.map(v=>Number(v.price)));f.elements.modelPrice.value=prices.size===1?[...prices][0]:'';$('kmModelPriceNote').textContent=prices.size>1?'As opções atuais têm valores diferentes. Informe o novo preço único para aplicar a todos ao salvar.':'O mesmo valor será aplicado a todas as opções.';photoURL=p?.photo||'';$('photoPreview').classList.toggle('hidden',!photoURL);$('photoPreview').src=photoURL?API_BASE+photoURL:'';$('dialogTitle').textContent=p?'Editar modelo e opções':'Adicionar modelo';$('kmSizeRows').replaceChildren();for(const v of kmEditingGroup.length?kmSortSizes(kmEditingGroup):[{}])kmAddSizeRow(v);if(!p)await restoreProductDraft(version);if(version!==productFormVersion)return;draftingProduct=!p;if(!$('productDialog').open)$('productDialog').showModal()}
 $('newProduct').onclick=()=>openForm();$('closeDialog').onclick=()=>$('productDialog').close();
 let photoEditRequest=null,editedPhoto=null,appliedPhoto=null,previewPhotoUrl='',editedPhotoUrl='';
@@ -763,6 +779,26 @@ $('applyEditedPhoto').onclick=()=>{
  showProductPhoto(appliedPhoto);
  keepProductDraft();
  $('photoEditorStatus').textContent='Edição selecionada. Salve o modelo para publicar a foto.';
+};
+
+
+$('applyBulkOptions').onclick=()=>{
+ const input=$('bulkOptionsText'),status=$('bulkOptionsStatus'),list=$('kmSizeRows');
+ const values=input.value.split(/\r\n|[\n\r]/).map(line=>line.trim().normalize('NFC')).filter(Boolean)
+  .map(line=>formatProductText(line,'size'));
+ if(!values.length){status.textContent='Cole uma opção por linha.';input.focus();return}
+ if(values.some(value=>value.length>60||/[\u0000-\u001f\u007f]/u.test(value))){
+  status.textContent='Confira a lista. Cada opção pode ter até 60 caracteres.';
+  input.focus();
+  return;
+ }
+ for(const row of [...list.children]){
+  if(!row.dataset.id&&!row.querySelector('[data-field="size"]').value.trim()&&row.querySelector('[data-field="available"]').value==='true')row.remove();
+ }
+ for(const size of values.sort(compareSizes))kmAddSizeRow({size});
+ input.value='';
+ status.textContent=values.length===1?'1 opção adicionada.':values.length+' opções adicionadas.';
+ keepProductDraft();
 };
 
 $('kmAddSize').onclick=()=>{kmAddSizeRow();keepProductDraft();$('kmSizeRows').lastElementChild.querySelector('[data-field="size"]').focus()};
