@@ -15,10 +15,17 @@ function validInterfaceTexts(value){
 }
 function validAppearance(value){return value===undefined||(value&&typeof value==='object'&&!Array.isArray(value)&&Object.entries(value).every(([k,v])=>k==='interfaceTexts'?validInterfaceTexts(v):validCopyText(k,v)))}
 export function validCatalog(c){return c&&typeof c==='object'&&!Array.isArray(c)&&Object.keys(c).every(k=>['products','phone','collections','replyTime','serviceHours','revision','appearance'].includes(k))&&validAppearance(c.appearance)&&Array.isArray(c.products)&&c.products.length<=500&&/^\d{10,15}$/.test(c.phone||'')&&Number.isSafeInteger(c.revision)&&c.revision>0&&text(c.replyTime||'',0,120)&&text(c.serviceHours||'',0,150)&&c.products.every(p=>p&&Object.keys(p).every(k=>['id','brand','model','size','price','photo','available','description','modelSoldOut'].includes(k))&&ID.test(p.id)&&text(p.brand,1,80)&&text(p.model,1,100)&&text(p.description||'',0,500)&&text(p.size,1,60)&&typeof p.available==='boolean'&&(p.modelSoldOut===undefined||typeof p.modelSoldOut==='boolean')&&typeof p.price==='number'&&Number.isFinite(p.price)&&p.price>0&&p.price<=100000&&/^\/images\/[0-9a-f-]{36}$/i.test(p.photo||''))&&new Set(c.products.map(p=>p.id)).size===c.products.length&&c.collections&&Object.keys(c.collections).every(k=>['bestSellers','budget','newArrivals'].includes(k))&&Object.values(c.collections).every(a=>Array.isArray(a)&&a.length<=500&&a.every(id=>typeof id==='string'&&ID.test(id)))}
-const capitalizeWords=value=>value.replace(/(^|\s)(\p{Ll})/gu,(_,space,letter)=>space+letter.toLocaleUpperCase('pt-BR'));
+function formatProductText(value,field){
+ const letters=value.match(/\p{Lu}|\p{Ll}/gu)||[];
+ const sizeCode=/^(?:PP|P|M|G|GG|XG|XGG|XXG|EG|EXG|XS|S|L|XL|XXL|XXXL|[2-6]XL|[2-6]GG)$/u;
+ const preserve=field==='size'?sizeCode.test(value.trim()):/^K&M$/u.test(value.trim());
+ const fullCaps=letters.length>0&&letters.every(letter=>/\p{Lu}/u.test(letter));
+ const text=fullCaps&&!preserve?value.toLocaleLowerCase('pt-BR'):value;
+ return text.replace(/(^|\s)([^\p{L}\p{N}\s]*)(\p{Ll})/gu,(_,space,prefix,letter)=>space+prefix+letter.toLocaleUpperCase('pt-BR'));
+}
 function capitalizeCatalog(catalog){
  for(const product of catalog.products){
-  for(const key of ['brand','model','size'])product[key]=capitalizeWords(product[key]);
+  for(const key of ['brand','model','size'])product[key]=formatProductText(product[key],key);
  }
  return catalog;
 }
