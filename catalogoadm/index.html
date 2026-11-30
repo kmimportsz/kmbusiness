@@ -782,15 +782,16 @@ $('applyEditedPhoto').onclick=()=>{
 };
 
 
-$('applyBulkOptions').onclick=()=>{
+function applyBulkOptions(){
  const input=$('bulkOptionsText'),status=$('bulkOptionsStatus'),list=$('kmSizeRows');
  const values=input.value.split(/\r\n|[\n\r]/).map(line=>line.trim().normalize('NFC')).filter(Boolean)
   .map(line=>formatProductText(line,'size'));
- if(!values.length){status.textContent='Cole uma opção por linha.';input.focus();return}
+ if(!values.length){status.textContent='Cole uma opção por linha.';input.focus();return false}
  if(values.some(value=>value.length>60||/[\u0000-\u001f\u007f]/u.test(value))){
   status.textContent='Confira a lista. Cada opção pode ter até 60 caracteres.';
+  $('bulkOptions').open=true;
   input.focus();
-  return;
+  return false;
  }
  for(const row of [...list.children]){
   if(!row.dataset.id&&!row.querySelector('[data-field="size"]').value.trim()&&row.querySelector('[data-field="available"]').value==='true')row.remove();
@@ -799,11 +800,21 @@ $('applyBulkOptions').onclick=()=>{
  input.value='';
  status.textContent=values.length===1?'1 opção adicionada.':values.length+' opções adicionadas.';
  keepProductDraft();
-};
+ return true;
+}
+$('applyBulkOptions').onclick=applyBulkOptions;
+$('bulkOptionsText').addEventListener('paste',event=>{
+ const clipboard=event.clipboardData;
+ if(!clipboard||!clipboard.types.includes('text/plain'))return;
+ const input=event.currentTarget;
+ event.preventDefault();
+ input.setRangeText(clipboard.getData('text/plain'),input.selectionStart,input.selectionEnd,'end');
+ if(!applyBulkOptions())keepProductDraft();
+});
 
 $('kmAddSize').onclick=()=>{kmAddSizeRow();keepProductDraft();$('kmSizeRows').lastElementChild.querySelector('[data-field="size"]').focus()};
 $('kmSizeRows').onclick=e=>{const b=e.target.closest('[data-remove-size]');if(!b)return;if($('kmSizeRows').children.length===1){toast('Mantenha ao menos uma opção. Para excluir o modelo, use Excluir modelo.');return}b.closest('.km-size-row').remove();keepProductDraft()};
-$('productForm').onsubmit=async e=>{e.preventDefault();if(!logged)return;const button=$('saveProduct');button.disabled=true;button.textContent='Salvando…';const draftVersion=draftingProduct?productFormVersion:null;keepProductDraft();const previous=data.products,oldCollections=data.collections;try{const f=new FormData(e.target),brand=formatProductText(String(f.get('brand')||'').trim(),'brand'),model=formatProductText(String(f.get('model')||'').trim(),'model'),file=appliedPhoto||$('photoInput').files[0],oldIds=new Set(kmEditingGroup.map(p=>p.id)),rows=[...$('kmSizeRows').children].map(row=>({id:row.dataset.id,size:formatProductText(row.querySelector('[data-field="size"]').value.trim().normalize('NFC'),'size')||'Único',price:Number(f.get('modelPrice')),available:row.querySelector('[data-field="available"]').value==='true'}));if(!brand||!model||!rows.length||rows.some(r=>r.size.length>60||/[\u0000-\u001f\u007f]/u.test(r.size)||!Number.isFinite(r.price)||r.price<=0||r.price>100000))throw Error('Confira as variações e os valores.');if(previous.some(p=>!oldIds.has(p.id)&&kmModelKey(p)===kmModelKey({brand,model})))throw Error('Já existe um modelo desta marca com esse nome. Edite o modelo existente.');const removed=kmEditingGroup.filter(p=>!rows.some(r=>r.id===p.id&&kmSizeNorm(r.size)===kmSizeNorm(p.size)));if(removed.length&&!confirm('Remover ou substituir '+removed.length+' opção(ões)? As sacolas que continham essas opções precisarão ser atualizadas.'))return;if(file){const result=await api('/api/upload',{method:'POST',headers:{'content-type':file.type},body:file});photoURL=result.url}if(!photoURL)throw Error('Adicione uma foto para continuar.');const replacements=rows.map(r=>{const old=kmEditingGroup.find(p=>p.id===r.id),same=old&&kmSizeNorm(old.size)===kmSizeNorm(r.size);return {...(old||{}),id:same?old.id:crypto.randomUUID(),brand,model,size:r.size,price:r.price,available:r.available,modelSoldOut:kmEditingGroup.some(v=>v.modelSoldOut===true),photo:file?photoURL:old?.photo||photoURL}});const first=previous.findIndex(p=>oldIds.has(p.id)),remaining=previous.filter(p=>!oldIds.has(p.id));remaining.splice(first<0?0:first,0,...replacements);data.products=remaining;data.collections=Object.fromEntries(['bestSellers','budget','newArrivals'].map(key=>{const prior=oldCollections?.[key]||[],hadGroup=prior.some(id=>oldIds.has(id));const updated=prior.filter(id=>!oldIds.has(id));if(hadGroup||(!kmEditingGroup.length&&key==='newArrivals'))updated.push(...replacements.map(p=>p.id));return [key,[...new Set(updated)]]}));await save();if(draftVersion!==null&&draftVersion===productFormVersion){draftingProduct=false;void clearProductDraft().catch(()=>{})}$('productDialog').close();render();toast('Modelo e opções salvos.')}catch(error){data.products=previous;data.collections=oldCollections;toast(error.message)}finally{button.disabled=false;button.textContent='Salvar item →'}};
+$('productForm').onsubmit=async e=>{e.preventDefault();if(!logged)return;if($('bulkOptionsText').value.trim()&&!applyBulkOptions())return;const button=$('saveProduct');button.disabled=true;button.textContent='Salvando…';const draftVersion=draftingProduct?productFormVersion:null;keepProductDraft();const previous=data.products,oldCollections=data.collections;try{const f=new FormData(e.target),brand=formatProductText(String(f.get('brand')||'').trim(),'brand'),model=formatProductText(String(f.get('model')||'').trim(),'model'),file=appliedPhoto||$('photoInput').files[0],oldIds=new Set(kmEditingGroup.map(p=>p.id)),rows=[...$('kmSizeRows').children].map(row=>({id:row.dataset.id,size:formatProductText(row.querySelector('[data-field="size"]').value.trim().normalize('NFC'),'size')||'Único',price:Number(f.get('modelPrice')),available:row.querySelector('[data-field="available"]').value==='true'}));if(!brand||!model||!rows.length||rows.some(r=>r.size.length>60||/[\u0000-\u001f\u007f]/u.test(r.size)||!Number.isFinite(r.price)||r.price<=0||r.price>100000))throw Error('Confira as variações e os valores.');if(previous.some(p=>!oldIds.has(p.id)&&kmModelKey(p)===kmModelKey({brand,model})))throw Error('Já existe um modelo desta marca com esse nome. Edite o modelo existente.');const removed=kmEditingGroup.filter(p=>!rows.some(r=>r.id===p.id&&kmSizeNorm(r.size)===kmSizeNorm(p.size)));if(removed.length&&!confirm('Remover ou substituir '+removed.length+' opção(ões)? As sacolas que continham essas opções precisarão ser atualizadas.'))return;if(file){const result=await api('/api/upload',{method:'POST',headers:{'content-type':file.type},body:file});photoURL=result.url}if(!photoURL)throw Error('Adicione uma foto para continuar.');const replacements=rows.map(r=>{const old=kmEditingGroup.find(p=>p.id===r.id),same=old&&kmSizeNorm(old.size)===kmSizeNorm(r.size);return {...(old||{}),id:same?old.id:crypto.randomUUID(),brand,model,size:r.size,price:r.price,available:r.available,modelSoldOut:kmEditingGroup.some(v=>v.modelSoldOut===true),photo:file?photoURL:old?.photo||photoURL}});const first=previous.findIndex(p=>oldIds.has(p.id)),remaining=previous.filter(p=>!oldIds.has(p.id));remaining.splice(first<0?0:first,0,...replacements);data.products=remaining;data.collections=Object.fromEntries(['bestSellers','budget','newArrivals'].map(key=>{const prior=oldCollections?.[key]||[],hadGroup=prior.some(id=>oldIds.has(id));const updated=prior.filter(id=>!oldIds.has(id));if(hadGroup||(!kmEditingGroup.length&&key==='newArrivals'))updated.push(...replacements.map(p=>p.id));return [key,[...new Set(updated)]]}));await save();if(draftVersion!==null&&draftVersion===productFormVersion){draftingProduct=false;void clearProductDraft().catch(()=>{})}$('productDialog').close();render();toast('Modelo e opções salvos.')}catch(error){data.products=previous;data.collections=oldCollections;toast(error.message)}finally{button.disabled=false;button.textContent='Salvar item →'}};
 const textPreview=$('kmTextPreview');
 const textEditor=$('kmVisualTextEditor');
 let interfaceDraft={},activeCopyKey='';
