@@ -231,32 +231,32 @@ body .catalog-bag-flight{width:52px;height:52px;border-radius:13px;object-fit:co
 @media(prefers-reduced-motion:reduce){.option-tray{animation:none}.option-tile,.option-indicator{transition:none}}
 
 
-#bagOptionDialog{box-sizing:border-box;position:fixed;inset:0;margin:0;padding:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;overflow:hidden;background:#060b14;color:#eef5ff}
+#bagOptionDialog{box-sizing:border-box;position:fixed;inset:0;margin:0;padding:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#000;color:#eef5ff}
 #bagOptionDialog[open]{animation:kmOptionScreen .48s cubic-bezier(.2,.85,.24,1) both}
-#bagOptionDialog::backdrop{background:#030711}
-#bagOptionDialog .option-stage{position:relative;isolation:isolate;box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(10px,3vh,30px);width:min(100%,900px);height:100%;margin:auto;padding:max(12px,env(safe-area-inset-top)) clamp(16px,5vw,48px) max(20px,env(safe-area-inset-bottom));overflow:hidden}
+#bagOptionDialog::backdrop{background:#000}
+#bagOptionDialog .option-stage{position:relative;isolation:isolate;box-sizing:border-box;display:grid;align-content:start;gap:clamp(10px,3vh,30px);width:min(100%,900px);min-height:100%;margin:auto;padding:max(12px,env(safe-area-inset-top)) clamp(16px,5vw,48px) max(20px,env(safe-area-inset-bottom));overflow:hidden}
 #bagOptionDialog .option-stage-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;height:auto;z-index:1}
 .option-stage-heading h2{margin:0;font-size:clamp(22px,6vw,40px);line-height:1.1;color:#f2f7ff}
 #bagOptionDialog .option-stage-close{display:grid;place-items:center;flex:0 0 48px;height:48px;padding:0;background:#111c2dee;color:#deecff;border:1px solid #395374;border-radius:50%;font-size:26px}
-#bagOptionDialog .option-stage-media{min-height:0;min-width:0;display:grid;place-items:center;margin:0}
+#bagOptionDialog .option-stage-media{height:clamp(145px,31dvh,360px);min-width:0;display:grid;place-items:center;margin:0}
 #bagOptionDialog .option-stage-media img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;filter:drop-shadow(0 16px 36px #000b);animation:kmOptionImage .65s cubic-bezier(.2,.75,.25,1) both}
 #bagOptionDialog .option-stage-controls{min-width:0;z-index:1}
 .option-stage-caption{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;margin-bottom:14px}
 .option-stage-caption>span{grid-column:1/-1;font-size:12px;color:#a4c0e6}
 .option-stage-caption>strong{font-size:clamp(16px,4vw,26px);overflow-wrap:anywhere}
 .option-stage-price{align-self:end;font-size:clamp(13px,3.4vw,21px);font-variant-numeric:tabular-nums;color:#d9eaff;text-align:right}
-#bagOptionDialog .option-tray{display:flex;flex-flow:row nowrap;overflow-x:auto;overflow-y:hidden;gap:8px;padding:4px 2px 12px;max-height:none;border:0;background:transparent;border-radius:0;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#5381b4 transparent;animation:none}
-#bagOptionDialog .option-tile{position:relative;flex:0 0 auto;min-width:72px;max-width:75vw;min-height:52px;padding:9px 15px;display:grid;place-content:center;gap:3px;border:1px solid #385276;border-radius:11px;background:linear-gradient(150deg,#1e334f,#101c2b);color:#eaf3ff;font-weight:650;line-height:1.15;scroll-snap-align:start;overflow-wrap:anywhere}
-#bagOptionDialog .option-tile:hover:not(:disabled),#bagOptionDialog .option-tile[aria-pressed=true]{background:#254976;border-color:#8abbff}
+#bagOptionDialog .option-tray{display:grid;grid-template-columns:minmax(0,1fr);overflow:visible;gap:8px;padding:4px 2px 12px;max-height:none;border:0;background:transparent;border-radius:0;animation:none}
+#bagOptionDialog .option-tile{position:relative;min-width:0;width:100%;min-height:52px;padding:9px 32px 9px 15px;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;border:1px solid #22354f;border-radius:11px;background:linear-gradient(150deg,#0c1522,#080c13);color:#eaf3ff;font-weight:650;line-height:1.15;overflow-wrap:anywhere}
+#bagOptionDialog .option-tile:hover:not(:disabled),#bagOptionDialog .option-tile[aria-pressed=true]{background:#142847;border-color:#4e74aa}
 #bagOptionDialog .option-tile:disabled{opacity:.55;cursor:default}
 .option-tile small{font-size:10px;color:#b4c9e4}
 #bagOptionDialog[open] .option-tile{animation:kmOptionTile .36s cubic-bezier(.16,.82,.25,1) var(--option-delay) both}
 @keyframes kmOptionTile{from{opacity:0;transform:translate3d(12px,8px,0) scale(.88)}to{opacity:1;transform:none}}
-.option-atmosphere{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 45% 43%,#223d64 0%,#0b1529 46%,#060b14 77%)}
-.option-atmosphere i{position:absolute;inset:-28%;display:block}
-.option-atmosphere i:nth-child(1){background:repeating-linear-gradient(115deg,transparent 0 11%,#6aa6ff2b 11.12% 11.24%,transparent 11.42% 20%);mask-image:radial-gradient(ellipse,#000,transparent 75%);animation:kmOptionLines 1.35s ease-out both}
-.option-atmosphere i:nth-child(2){background:radial-gradient(ellipse at 28% 52%,#376ac981,transparent 30%),radial-gradient(ellipse at 73% 52%,#5995ed58,transparent 32%);filter:blur(31px);animation:kmOptionMist 3s ease-out both}
-.option-atmosphere i:nth-child(3){background:linear-gradient(120deg,transparent 45%,#99c5ff52 49%,transparent 55%);animation:kmOptionSweep .9s ease-out both}
+.option-atmosphere{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#000}
+.option-atmosphere i{position:absolute;inset:-28% -28% auto;height:calc(100dvh + 56vh);display:block}
+.option-atmosphere i:nth-child(1){background:repeating-linear-gradient(115deg,transparent 0 11%,#19396da0 11.12% 11.24%,transparent 11.42% 20%);mask-image:radial-gradient(ellipse,#000,transparent 75%);animation:kmOptionLines 1.35s ease-out both}
+.option-atmosphere i:nth-child(2){background:radial-gradient(ellipse at 28% 52%,#092453ab,transparent 30%),radial-gradient(ellipse at 73% 52%,#10326683,transparent 32%);filter:blur(31px);animation:kmOptionMist 3s ease-out both}
+.option-atmosphere i:nth-child(3){background:linear-gradient(120deg,transparent 45%,#14376365 49%,transparent 55%);animation:kmOptionSweep .9s ease-out both}
 #summaryDialog .summary-remove{display:inline-grid;place-items:center;width:44px;height:44px;min-width:44px;margin:0 0 0 8px;padding:0;vertical-align:middle;border:1px solid #4a3346;border-radius:10px;color:#e9b4c5;background:#1c121d;text-decoration:none}
 #summaryDialog .summary-remove:hover{background:#352038;color:#ffd9e5}
 .summary-remove svg{width:20px;height:20px}
@@ -746,6 +746,7 @@ function openBagPicker(id,extra=false){
  $('summaryItems').querySelector('[data-bag-picker="'+id+'"]'+source)?.setAttribute('aria-expanded','true');
  optionDialog.innerHTML=bagOptionStage(item);
  if(!optionDialog.open)optionDialog.showModal();
+ optionDialog.scrollTop=0;
 }
 function closeBagPicker(){
  if(!bagPicker)return;
