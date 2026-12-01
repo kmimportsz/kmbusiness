@@ -434,6 +434,16 @@ const letters = [
     ...headline.querySelectorAll('span > span')
 ];
 
+const motion={ring:q('.ring'),disc:q('.disc'),ringbg:q('.ringbg'),check:q('.check'),halo:q('.halo'),pulse:q('.pulse'),processing:q('.processing'),success:q('.success'),success_p:q('.success p'),detail:q('.detail'),actions:q('.actions')};
+const paintedMotion=new WeakMap();
+function setMotion(element,property,value){
+ let state=paintedMotion.get(element);
+ if(!state){state={};paintedMotion.set(element,state)}
+ if(state[property]===value)return;
+ state[property]=value;
+ element.style[property]=value;
+}
+
 function render(t) {
 
     const morph = ease((t - 1.65) / .67);
@@ -442,54 +452,48 @@ function render(t) {
     const tail = ease((t - 3.05) / .65);
     const p = clamp((t - 2.18) / .8);
 
-    const ring = q('.ring');
+    const ring = motion.ring;
 
     let angle = t < 1.65
         ? -90 + t * 400
         : 570 + 80 * morph;
 
-    ring.style.transform = `rotate(${angle}deg)`;
+    setMotion(ring,'transform',`rotate(${angle}deg)`);
 
-    ring.style.strokeDasharray =
-        `${lerp(98, circ, morph)} ${circ}`;
+    setMotion(ring,'strokeDasharray',`${lerp(98, circ, morph)} ${circ}`);
 
-    ring.style.stroke = `rgb(
+    setMotion(ring,'stroke',`rgb(
         ${Math.round(lerp(52, 64, morph))},
         ${Math.round(lerp(87, 204, morph))},
         ${Math.round(lerp(153, 133, morph))}
-    )`;
+    )`);
 
-    ring.style.filter = `drop-shadow(
+    setMotion(ring,'filter',`drop-shadow(
         0 0 ${lerp(3, 6, morph)}px
         ${morph > .5 ? '#2cc98680' : '#3479ef80'}
-    )`;
+    )`);
 
-    q('.disc').style.opacity = morph * .82;
+    setMotion(motion.disc,'opacity',morph * .82);
 
-    q('.ringbg').style.opacity = 1 - morph;
+    setMotion(motion.ringbg,'opacity',1 - morph);
 
     // Correção: o check fica invisível durante o carregamento.
-    q('.check').style.strokeDashoffset = 66 * (1 - check);
-    q('.check').style.opacity = check > 0.02 ? 1 : 0;
+    setMotion(motion.check,'strokeDashoffset',66 * (1 - check));
+    setMotion(motion.check,'opacity',check > 0.02 ? 1 : 0);
 
-    q('.halo').style.background =
-        morph > .5 ? '#28b876' : '#2780ff';
+    setMotion(motion.halo,'background',morph > .5 ? '#28b876' : '#2780ff');
 
-    q('.halo').style.opacity = .13 + .09 * morph;
+    setMotion(motion.halo,'opacity',.13 + .09 * morph);
 
-    q('.pulse').style.opacity =
-        p > 0 && p < 1 ? .37 * (1 - p) : 0;
+    setMotion(motion.pulse,'opacity',p > 0 && p < 1 ? .37 * (1 - p) : 0);
 
-    q('.pulse').style.transform =
-        `scale(${1 + .38 * p})`;
+    setMotion(motion.pulse,'transform',`scale(${1 + .38 * p})`);
 
-    q('.processing').style.opacity =
-        1 - ease((t - 1.74) / .34);
+    setMotion(motion.processing,'opacity',1 - ease((t - 1.74) / .34));
 
-    q('.processing').style.transform =
-        `translateY(${-7 * morph}px)`;
+    setMotion(motion.processing,'transform',`translateY(${-7 * morph}px)`);
 
-    q('.success').style.opacity = reveal;
+    setMotion(motion.success,'opacity',reveal);
 
     letters.forEach((el, i) => {
 
@@ -497,30 +501,27 @@ function render(t) {
             (t - 2.57 - i * .023) / .35
         );
 
-        el.style.opacity = v;
+        setMotion(el,'opacity',v);
 
-        el.style.transform =
-            `translateY(${8 * (1 - v)}px)`;
+        setMotion(el,'transform',`translateY(${8 * (1 - v)}px)`);
     });
 
-    q('.success p').style.opacity =
-        ease((t - 3.0) / .4);
+    setMotion(motion.success_p,'opacity',ease((t - 3.0) / .4));
 
     for (const el of [
-        q('.detail'),
-        q('.actions')
+        motion.detail,
+        motion.actions
     ]) {
 
-        el.style.opacity = tail;
+        setMotion(el,'opacity',tail);
 
-        el.style.transform =
-            `translateY(${12 * (1 - tail)}px)`;
+        setMotion(el,'transform',`translateY(${12 * (1 - tail)}px)`);
 
-        el.style.pointerEvents =
-            tail > .95 ? 'auto' : 'none';
+        setMotion(el,'pointerEvents',tail > .95 ? 'auto' : 'none');
     }
 
-    q('.actions').inert = tail <= .95;
+    const inert=tail<=.95;
+    if(motion.actions.inert!==inert)motion.actions.inert=inert;
 }
 
 let frame;
@@ -597,13 +598,22 @@ play();
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
   for(let node=walker.nextNode();node;node=walker.nextNode())update(node);
  }
- new MutationObserver(records=>{
+ let copySignature='';
+ const observer=new MutationObserver(records=>{
   for(const record of records){
    if(record.type==='characterData')update(record.target);
    else for(const node of record.addedNodes)visit(node);
   }
- }).observe(document.body,{childList:true,characterData:true,subtree:true});
- function use(texts){overrides=texts||{};visit(document.body)}
+ });
+ function use(texts){
+  const next=texts||{},signature=JSON.stringify(next);
+  if(signature===copySignature)return;
+  copySignature=signature;
+  overrides=next;
+  observer.disconnect();
+  visit(document.body);
+  if(preview||Object.keys(overrides).length)observer.observe(document.body,{childList:true,characterData:true,subtree:true});
+ }
  if(typeof data!=='undefined'){
   document.addEventListener('km:catalog-copy',()=>use(data.appearance?.interfaceTexts));
  }else{
