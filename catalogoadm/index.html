@@ -475,7 +475,40 @@ header .nav { flex-shrink: 0; }
 <dialog id="productDetailsDialog" aria-labelledby="productDetailsTitle"><div class="product-modal-top"><span class="eyebrow">VEJA DE PERTO</span><button type="button" class="round-close" id="closeProductDetails" aria-label="Fechar detalhes do modelo">×</button></div><div class="product-modal-layout"><div class="product-large-photo"><img id="productDetailsImage" alt=""></div><div class="product-modal-body"><span class="detail-brand" id="productDetailsBrand"></span><h2 id="productDetailsTitle"></h2><div class="detail-meta"><span id="productDetailsSize"></span><span id="productDetailsStock"></span></div><strong class="detail-price" id="productDetailsPrice"></strong><p class="detail-quantity-label">Adicionar ou ajustar na sacola</p><div id="productDetailsQuantity" class="detail-quantity"></div><div class="detail-share-actions"><button type="button" class="secondary" id="shareProduct">Compartilhar modelo ↗</button><a class="secondary" id="askAboutProduct" target="_blank" rel="noopener">Perguntar sobre este modelo ↗</a></div><label class="share-link-fallback hidden" id="shareLinkLabel">Link deste modelo<input id="productShareLink" readonly aria-label="Link para copiar e compartilhar"></label><p id="productShareFeedback" class="detail-feedback" role="status" aria-live="polite"></p><p class="detail-footnote">Os preços e a disponibilidade são conferidos novamente ao revisar a sacola.</p></div></div></dialog>
 <script>
 const $=id=>document.getElementById(id),isAdmin=true;let data={products:[],phone:''},selected=new Set(),filter='Todos',activeTab='all',logged=false,photoURL='';const money=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function toast(s){const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=s;document.body.append(e);setTimeout(()=>e.remove(),4500)}const API_BASE="https://km-camisetas-oficial.km-prospect-ai-app.workers.dev";let adminToken='';async function api(path,opts={}){const headers=new Headers(opts.headers||{});if(adminToken)headers.set('Authorization','Bearer '+adminToken);const method=String(opts.method||'GET').toUpperCase(),read=method==='GET'||method==='HEAD';let r;try{r=await fetch(API_BASE+path,{...opts,headers,credentials:'omit',cache:'no-store'})}catch(error){if(error.name==='AbortError')throw error;throw Error(read?'Não foi possível conectar ao servidor. Confira a conexão e tente novamente.':'Não foi possível confirmar a operação. Atualize o catálogo antes de tentar novamente.')}let b;try{b=await r.json()}catch{throw Error('O servidor retornou uma resposta inesperada. Confira a conexão e tente novamente.')}if(!r.ok)throw Error(b.error||'Não foi possível concluir a operação.');return b}const photoPath=p=>API_BASE+p.photo;
+function toast(s){const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=s;document.body.append(e);setTimeout(()=>e.remove(),4500)}const API_BASE="https://km-camisetas-oficial.km-prospect-ai-app.workers.dev";let adminToken='',adminRefreshToken='',refreshingAdminToken=null;
+const firebaseKey='AIzaSyBuFjPwSwD9Fv7FgT68Pd-r7jfzBvuLH4o';
+function refreshAdminToken(){
+ if(refreshingAdminToken)return refreshingAdminToken;
+ if(!adminRefreshToken)return Promise.resolve(false);
+ const refreshToken=adminRefreshToken;
+ refreshingAdminToken=(async()=>{
+  try{
+   const response=await fetch('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(firebaseKey),{
+    method:'POST',body:new URLSearchParams({grant_type:'refresh_token',refresh_token:refreshToken})
+   });
+   const session=await response.json();
+   if(!response.ok||!session.id_token||adminRefreshToken!==refreshToken)return false;
+   adminToken=session.id_token;
+   adminRefreshToken=session.refresh_token||refreshToken;
+   return true;
+  }catch{return false}
+ })().finally(()=>{refreshingAdminToken=null});
+ return refreshingAdminToken;
+}
+async function adminFetch(path, opts={}){
+ const send=()=>{
+  const headers=new Headers(opts.headers||{});
+  if(adminToken)headers.set('Authorization','Bearer '+adminToken);
+  return fetch(API_BASE+path,{...opts,headers,credentials:'omit',cache:'no-store'});
+ };
+ const token=adminToken;
+ const response=await send();
+ if(response.status!==401||!token||opts.signal?.aborted)return response;
+ if(adminToken===token&&!await refreshAdminToken())return response;
+ if(!adminToken||opts.signal?.aborted)return response;
+ return send();
+}
+async function api(path,opts={}){const method=String(opts.method||'GET').toUpperCase(),read=method==='GET'||method==='HEAD';let r;try{r=await adminFetch(path,opts)}catch(error){if(error.name==='AbortError')throw error;throw Error(read?'Não foi possível conectar ao servidor. Confira a conexão e tente novamente.':'Não foi possível confirmar a operação. Atualize o catálogo antes de tentar novamente.')}let b;try{b=await r.json()}catch{throw Error('O servidor retornou uma resposta inesperada. Confira a conexão e tente novamente.')}if(r.status===401)throw Error('A sessão expirou. Entre novamente no painel e retome o rascunho.');if(!r.ok)throw Error(b.error||'Não foi possível concluir a operação.');return b}const photoPath=p=>API_BASE+p.photo;
 let quantities=new Map(),choicesRestored=false;
 const CHOICES_KEY='km.catalog.choices.v1';
 function itemQuantity(p){const n=quantities.get(p.id);return Number.isInteger(n)&&n>=1&&n<=99?n:1}
@@ -757,7 +790,7 @@ $('generatePhoto').onclick=async()=>{
   const factor=768/Math.max(canvas.width,canvas.height);
   data.set('width',String(Math.max(256,Math.round(canvas.width*factor/32)*32)));
   data.set('height',String(Math.max(256,Math.round(canvas.height*factor/32)*32)));
-  const response=await fetch(API_BASE+'/api/photo-edit',{method:'POST',headers:{Authorization:'Bearer '+adminToken},body:data,signal:request.signal});
+  const response=await adminFetch('/api/photo-edit',{method:'POST',body:data,signal:request.signal});
   if(!response.ok)throw Error((await response.json()).error||'Não foi possível gerar a edição.');
   const result=await response.blob();
   if(photoEditRequest!==request)return;
@@ -1145,9 +1178,9 @@ if (!isAdmin && typeof fetch === 'function') {
 }
 
 
-$('migrationLogin').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,btn=form.querySelector('button');btn.disabled=true;$('migrationLoginError').textContent='';try{const values=new FormData(form);const res=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=AIzaSyBuFjPwSwD9Fv7FgT68Pd-r7jfzBvuLH4o',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:values.get('email'),password:values.get('password'),returnSecureToken:true})});const result=await res.json();form.reset();if(!res.ok||!result.idToken)throw Error('Confira e-mail e senha.');adminToken=result.idToken;const session=await api('/api/session');if(!session.admin)throw Error('Conta não autorizada ou e-mail não verificado.');await init()}catch(err){adminToken='';$('migrationLoginError').textContent=err.message||'Não foi possível entrar.'}finally{btn.disabled=false}});
-$('migrationLogout').onclick=()=>{adminToken='';location.reload()};
-$('migrationExport').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{const r=await fetch(API_BASE+'/api/export',{headers:{Authorization:'Bearer '+adminToken},credentials:'omit'});if(!r.ok)throw Error('Não foi possível baixar o backup.');const u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download='catalogo-km-'+new Date().toISOString().slice(0,10)+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}catch(error){toast(error.message)}finally{b.disabled=false}};
+$('migrationLogin').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,btn=form.querySelector('button');btn.disabled=true;$('migrationLoginError').textContent='';try{const values=new FormData(form);const res=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(firebaseKey),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:values.get('email'),password:values.get('password'),returnSecureToken:true})});const result=await res.json();form.reset();if(!res.ok||!result.idToken)throw Error('Confira e-mail e senha.');adminToken=result.idToken;adminRefreshToken=result.refreshToken||'';const session=await api('/api/session');if(!session.admin)throw Error('Conta não autorizada ou e-mail não verificado.');await init()}catch(err){adminToken='';adminRefreshToken='';$('migrationLoginError').textContent=err.message||'Não foi possível entrar.'}finally{btn.disabled=false}});
+$('migrationLogout').onclick=()=>{adminToken='';adminRefreshToken='';location.reload()};
+$('migrationExport').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{const r=await adminFetch('/api/export');if(!r.ok)throw Error('Não foi possível baixar o backup.');const u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download='catalogo-km-'+new Date().toISOString().slice(0,10)+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}catch(error){toast(error.message)}finally{b.disabled=false}};
 
 init();
 </script><!-- km-premium-script:start --><script>
