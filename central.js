@@ -66,9 +66,80 @@ function taskForm(id){const t=tasks().find(t=>t.id===id)||{due:today(),status:'o
  formModal(id?'Editar acompanhamento':'Novo lembrete ou pedido',`${field('title','O que precisa ser feito?',t.title,'text',true)}<label for="cx-clientKey">Cliente</label><select id="cx-clientKey" name="clientKey"><option value="">Tarefa da equipe</option>${options(clients().map(c=>[c.key,c.name]),t.clientKey)}</select><label for="cx-saleId">Venda relacionada (opcional)</label><select id="cx-saleId" name="saleId"><option value="">Sem venda relacionada</option>${options(S.sales.map(s=>[s.id,(s.client||'Cliente')+' · '+s.name+' · '+dateHuman(s.date)]),t.saleId)}</select>${field('owner','Responsável',t.owner,'text',true)}${field('due','Data do lembrete',t.due,'date',true)}<label for="cx-category">Tipo</label><select id="cx-category" name="category">${options([['retorno','Retorno ao cliente'],['pedido','Acompanhar pedido'],['tarefa','Tarefa da equipe']],t.category)}</select><label for="cx-stage">Próximo passo / situação</label><select id="cx-stage" name="stage">${options(['Aguardando retorno','Confirmado','Em preparação','Saiu para entrega','Entregue','Pós-venda'].map(x=>[x,x]),t.stage)}</select>${area('note','Detalhes do combinado',t.note)}`);
  $('cxForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;if(!f.reportValidity())return;const d=Object.fromEntries(new FormData(f));d.title=d.title.trim();d.owner=d.owner.trim();if(!d.title||!d.owner)return feedback('Informe a tarefa e o responsável.',true);const sale=S.sales.find(s=>s.id===d.saleId);if(sale&&d.clientKey&&key(sale)!==d.clientKey)return feedback('A venda selecionada pertence a outro cliente. Confira a seleção.',true);if(sale&&!d.clientKey)d.clientKey=key(sale);await submit(f,()=>write({...t,...d,id:t.id||'cx_task_'+uid(),kind:'task',status:t.status||'open'}));});
 }
+function attachSaleClientSearch(){
+ const input=$('cxSaleClient'),results=$('cxSaleClientResults'),status=$('cxSaleClientStatus');
+ const picker=input.closest('.cx-client-picker'),directory=clients();
+ let matches=[],active=-1;
+ function closeResults(){
+  results.hidden=true;
+  input.setAttribute('aria-expanded','false');
+  input.removeAttribute('aria-activedescendant');
+  active=-1;
+ }
+ function choose(index){
+  const client=matches[index];
+  if(!client)return;
+  input.value=client.name;
+  $('sl').value=client.name;
+  $('sf').value=client.phone||'';
+  closeResults();
+  status.textContent='Cliente selecionado: '+client.name+'.';
+  $('sl').dispatchEvent(new Event('change',{bubbles:true}));
+  input.focus();
+ }
+ input.addEventListener('input',()=>{
+  const typed=input.value.trim();
+  const tokens=norm(typed).split(/\s+/).filter(Boolean),number=digits(typed);
+  active=-1;
+  input.removeAttribute('aria-activedescendant');
+  if(!tokens.length){closeResults();status.textContent='';return}
+  const numberQuery=/^[+\d().\s-]+$/.test(typed)&&number.length>0;
+  const found=directory.filter(client=>numberQuery
+   ? digits(client.phone).includes(number)||phone(client.phone).includes(number)
+   : tokens.every(token=>norm(client.name).includes(token)));
+  matches=found.slice(0,20);
+  results.innerHTML=matches.map((client,index)=>`<div role="option" id="cxSaleMatch-${index}" data-client-match="${index}" aria-selected="false"><strong>${esc(client.name)}</strong>${client.phone?`<small>${esc(client.phone)}</small>`:''}</div>`).join('');
+  results.hidden=!matches.length;
+  input.setAttribute('aria-expanded',String(Boolean(matches.length)));
+  status.textContent=!found.length?'Nenhum cliente encontrado. Você pode preencher os dados abaixo.':
+   found.length>matches.length?'Mostrando 20 de '+found.length+' clientes. Digite mais para refinar.':'';
+ });
+ results.addEventListener('mousedown',e=>e.preventDefault());
+ results.addEventListener('click',e=>{
+  const option=e.target.closest('[data-client-match]');
+  if(option)choose(Number(option.dataset.clientMatch));
+ });
+ picker.addEventListener('focusout',e=>{if(!picker.contains(e.relatedTarget))closeResults()});
+ input.addEventListener('keydown',e=>{
+  if(results.hidden)return;
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeResults();return}
+  if(e.key==='Enter'){e.preventDefault();choose(active<0?0:active);return}
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+  e.preventDefault();
+  const direction=e.key==='ArrowDown'?1:-1;
+  active=active<0&&direction<0?matches.length-1:Math.max(0,Math.min(matches.length-1,active+direction));
+  for(const row of results.children)row.setAttribute('aria-selected',String(Number(row.dataset.clientMatch)===active));
+  const row=results.children[active];
+  input.setAttribute('aria-activedescendant',row.id);
+  row.scrollIntoView({block:'nearest'});
+ });
+}
 const originalSaleForm=saleForm;
-saleForm=function(id){originalSaleForm(id);if(id)return;const box=document.createElement('section');box.className='cx-sale-tools';box.innerHTML=`<label for="cxSaleClient">Cliente cadastrado</label><select id="cxSaleClient"><option value="">Novo cliente / preencher abaixo</option>${options(clients().map(c=>[c.key,c.name+' · '+(c.phone||'sem telefone')]),'')}</select><label for="cxSaleProduct">Produto em estoque</label><select id="cxSaleProduct"><option value="">Selecionar produto / usar opções abaixo</option>${options(S.products.filter(p=>Number(p.stock)>0).map(p=>[p.id,p.name+' · '+money(p.price)+' · '+p.stock+' un.']),'')}</select><p class="sub">Selecione para preencher os dados. Confira o valor e as parcelas antes de salvar.</p>`;$('modal').querySelector('.sheet h1').after(box);
- $('cxSaleClient').addEventListener('change',e=>{const c=clients().find(c=>c.key===e.target.value);$('sl').value=c?.name||'';$('sf').value=c?.phone||'';});$('cxSaleProduct').addEventListener('change',e=>selectProduct(e.target.value));};
+saleForm=function(id){
+ originalSaleForm(id);
+ if(id)return;
+ const box=document.createElement('section');
+ box.className='cx-sale-tools';
+ box.innerHTML=`<div class="cx-client-picker"><label for="cxSaleClient">Cliente cadastrado</label>
+  <input id="cxSaleClient" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cxSaleClientResults" autocomplete="off" placeholder="Digite o nome ou telefone">
+  <div id="cxSaleClientResults" role="listbox" aria-label="Clientes encontrados" hidden></div>
+  <p class="sub cx-client-status" id="cxSaleClientStatus" role="status"></p></div>
+  <label for="cxSaleProduct">Produto em estoque</label><select id="cxSaleProduct"><option value="">Selecionar produto / usar opções abaixo</option>${options(S.products.filter(p=>Number(p.stock)>0).map(p=>[p.id,p.name+' · '+money(p.price)+' · '+p.stock+' un.']),'')}</select>
+  <p class="sub">Para um cliente novo, preencha os dados abaixo. Confira o valor e as parcelas antes de salvar.</p>`;
+ $('modal').querySelector('.sheet h1').after(box);
+ attachSaleClientSearch();
+ $('cxSaleProduct').addEventListener('change',e=>selectProduct(e.target.value));
+};
 function selectProduct(id){const p=S.products.find(p=>p.id===id);if(!p)return;$('sb').value=pbKey(p);sbChg();$('sm').value=p.model||'';spFill(id);$('sp').value=id;pickProd();if($('cxSaleProduct'))$('cxSaleProduct').value=id;}
 function messageForm(saleId,kind='confirmacao'){
  const s=S.sales.find(s=>s.id===saleId);if(!s)return;
